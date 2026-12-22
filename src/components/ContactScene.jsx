@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unknown-property */
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
 
@@ -7,22 +6,22 @@ import Loader from "./Loader";
 
 export default function ContactScene({ currentAnimation }) {
   return (
-    <div aria-hidden="true" className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
-      <Canvas camera={{ position: [0, 0, 5], fov: 75, near: 0.1, far: 1000 }}>
-        <directionalLight position={[0, 0, 1]} intensity={2.5} />
-        <ambientLight intensity={1} />
-        <pointLight position={[5, 10, 0]} intensity={2} />
-        <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={2} />
-
+    <div aria-hidden="true" className="signal-scene">
+      <Canvas
+        camera={{ position: [0, 0, 15], fov: 31, near: 0.1, far: 50 }}
+        dpr={[1, 2]}
+        gl={{ alpha: true, antialias: true }}
+      >
         <Suspense fallback={<Loader />}>
           <Fox
             currentAnimation={currentAnimation}
-            position={[0.5, 0.35, 0]}
-            rotation={[12.629, -0.6, 0]}
-            scale={[0.5, 0.5, 0.5]}
+            position={[-0.42, 0.96, 0]}
+            rotation={[0.08, -0.91, 0]}
           />
         </Suspense>
       </Canvas>
     </div>
   );
 }
+
+ContactScene.propTypes = Fox.propTypes;

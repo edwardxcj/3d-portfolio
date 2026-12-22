@@ -1,4 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 
 import { projects } from "../constants";
@@ -8,7 +15,11 @@ import "../robotics/lab.css";
 
 const Inspection = lazy(() => import("../robotics/Inspection"));
 
+const stations = [null, "About", "Projects", "Contact"];
 function Home() {
+  const [station, setStation] = useState(0);
+  const controls = useRef(null);
+  const destination = stations[station];
   const [selected, select] = useState(null);
   const stage = useRef(null);
   const plate = useRef(null);
@@ -19,7 +30,10 @@ function Home() {
   const exploring = selected !== null;
 
   useEffect(() => {
-    if (exploring) return;
+    if (exploring) {
+      setStation(0);
+      return;
+    }
     const heading = name.current;
     const scope = stage.current;
     let disposed = false;
@@ -55,6 +69,8 @@ function Home() {
             plate: plate.current,
             canvas: canvas.current,
             pin: pin.current,
+            controls,
+            onStation: setStation,
             sourceUrl: arm,
             roomUrl: room,
           });
@@ -71,6 +87,17 @@ function Home() {
     };
   }, [exploring]);
 
+  const navigate = useCallback((delta) => {
+    if (controls.current) {
+      controls.current.go(delta);
+      return;
+    }
+    select((index) => {
+      const start = index ?? (delta > 0 ? -1 : 0);
+      return (start + delta + projects.length) % projects.length;
+    });
+  }, []);
+
   useEffect(() => {
     function key(event) {
       if (
@@ -80,22 +107,18 @@ function Home() {
         event.metaKey
       )
         return;
-      if (event.key === "Escape") select(null);
+      if (event.key === "Escape") {
+        controls.current?.reset();
+        select(null);
+      }
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
-        advance(event.key === "ArrowRight" ? 1 : -1);
+        navigate(event.key === "ArrowRight" ? 1 : -1);
       }
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, []);
-
-  function advance(delta) {
-    select((index) => {
-      const start = index ?? (delta > 0 ? -1 : 0);
-      return (start + delta + projects.length) % projects.length;
-    });
-  }
+  }, [navigate]);
 
   function reportReady() {
     if (window.parent !== window) {
@@ -144,7 +167,10 @@ function Home() {
             type="button"
             className="lab-brand"
             aria-label="Changjian Xiong, home"
-            onClick={() => select(null)}
+            onClick={() => {
+              controls.current?.reset();
+              select(null);
+            }}
           >
             CX
           </button>
@@ -276,28 +302,52 @@ function Home() {
         <footer className="lab-foot">
           <button
             type="button"
-            aria-label="Previous project"
-            onClick={() => advance(-1)}
+            aria-label={exploring ? "Previous project" : "Rotate left"}
+            onClick={() => navigate(-1)}
           >
             <svg viewBox="0 0 14 24" aria-hidden="true">
               <path d="M12 2 2 12l10 10" />
             </svg>
           </button>
+          <div aria-live="polite" className="lab-position">
+            {!exploring && destination ? (
+              <Link
+                className="lab-waypoint"
+                key={destination}
+                to={"/" + destination.toLowerCase()}
+              >
+                {destination} <span aria-hidden="true">→</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="lab-middle"
+                onClick={() => navigate(1)}
+              >
+                {exploring ? (
+                  [selected + 1, projects.length]
+                    .map((n) => String(n).padStart(2, "0"))
+                    .join(" / ")
+                ) : (
+                  <>
+                    <span className="drag-prompt">Drag to rotate</span>
+                    <span className="tap-prompt">Explore projects</span>
+                  </>
+                )}
+              </button>
+            )}
+            {!exploring && (
+              <span className="lab-ticks" aria-hidden="true">
+                {stations.map((label, i) => (
+                  <i key={label || "Home"} data-lit={station === i} />
+                ))}
+              </span>
+            )}
+          </div>
           <button
             type="button"
-            className="lab-middle"
-            onClick={() => advance(1)}
-          >
-            {exploring
-              ? [selected + 1, projects.length]
-                  .map((n) => String(n).padStart(2, "0"))
-                  .join(" / ")
-              : "Move to explore"}
-          </button>
-          <button
-            type="button"
-            aria-label="Next project"
-            onClick={() => advance(1)}
+            aria-label={exploring ? "Next project" : "Rotate right"}
+            onClick={() => navigate(1)}
           >
             <svg viewBox="0 0 14 24" aria-hidden="true">
               <path d="m2 2 10 10L2 22" />

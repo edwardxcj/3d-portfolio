@@ -1,17 +1,15 @@
 import { Link } from "react-router-dom";
 
-const CTA = () => {
+export default function ContactCTA() {
   return (
-    <section className="cta">
-      <p className="cta-text">
-        Have a project in mind? <br className="sm:block hidden" />
+    <section className="site-cta">
+      <p>
+        Have a project in mind? <br />
         Let’s build something together!
       </p>
-      <Link to="/contact" className="btn">
+      <Link to="/contact" className="signal-action">
         Contact
       </Link>
     </section>
   );
-};
-
-export default CTA;
+}

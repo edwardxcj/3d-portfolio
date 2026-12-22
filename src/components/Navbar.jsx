@@ -10,6 +10,28 @@ const Navbar = () => {
   const { pathname } = useLocation();
   if (pathname === "/") return null;
 
+  if (!pathname.startsWith("/island")) {
+    return (
+      <header className="site-bar">
+        <NavLink
+          to="/"
+          aria-label="Changjian Xiong, home"
+          className="site-brand"
+        >
+          CX
+        </NavLink>
+        <span aria-hidden="true" />
+        <nav aria-label="Main navigation">
+          {links.map(({ to, label }) => (
+            <NavLink key={to} to={to}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+    );
+  }
+
   return (
     <header className="header">
       <NavLink
