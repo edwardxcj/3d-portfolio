@@ -1,3 +1,4 @@
+import backdrop from "../assets/lab/room.jpg";
 import emailjs from "@emailjs/browser";
 import { lazy, useState } from "react";
 
@@ -39,8 +40,15 @@ const Contact = () => {
       return;
     }
 
+    if (import.meta.env.MODE === "preview") {
+      showAlert({ text: "No message was sent.", type: "preview" });
+      return;
+    }
+
     if (!serviceId || !templateId || !publicKey) {
-      showAlert({ text: "The contact form is unavailable. Please email me directly." });
+      showAlert({
+        text: "The contact form is unavailable. Please email me directly.",
+      });
       return;
     }
 
@@ -59,7 +67,7 @@ const Contact = () => {
           to_email: contactEmail,
           message,
         },
-        publicKey
+        publicKey,
       );
 
       setForm(emptyForm);
@@ -68,7 +76,7 @@ const Contact = () => {
       console.error(
         "EmailJS contact send failed",
         error?.status,
-        error?.text ?? error?.message
+        error?.text ?? error?.message,
       );
       showAlert({
         text: "Your message couldn't be sent. Please try again or email me directly.",
@@ -80,23 +88,21 @@ const Contact = () => {
   };
 
   return (
-    <section className="relative flex lg:flex-row flex-col max-container">
-      {alert.show && <Alert {...alert} />}
-
-      <div className="flex-1 min-w-[50%] flex flex-col">
-        <h1 className="head-text">Get in Touch</h1>
+    <section className="inquiry-page">
+      <div className="inquiry-copy">
+        <h1>Get in Touch</h1>
+        <div className="signal-rule" />
 
         <form
           onSubmit={handleSubmit}
           aria-busy={loading}
-          className="w-full flex flex-col gap-7 mt-14"
+          className="inquiry-form"
         >
-          <label className="text-black-500 font-semibold">
+          <label>
             Name
             <input
               type="text"
               name="name"
-              className="input"
               placeholder="John"
               required
               readOnly={loading}
@@ -106,12 +112,11 @@ const Contact = () => {
               onBlur={handleBlur}
             />
           </label>
-          <label className="text-black-500 font-semibold">
+          <label>
             Email
             <input
               type="email"
               name="email"
-              className="input"
               placeholder="John@gmail.com"
               required
               readOnly={loading}
@@ -121,12 +126,11 @@ const Contact = () => {
               onBlur={handleBlur}
             />
           </label>
-          <label className="text-black-500 font-semibold">
+          <label>
             Your Message
             <textarea
               name="message"
               rows="4"
-              className="textarea"
               placeholder="Write your thoughts here..."
               required
               readOnly={loading}
@@ -140,25 +144,29 @@ const Contact = () => {
           <button
             type="submit"
             disabled={loading}
-            className="btn"
+            className="signal-action"
             onFocus={handleFocus}
             onBlur={handleBlur}
           >
             {loading ? "Sending..." : "Submit"}
           </button>
         </form>
-        <p className="mt-4 text-sm text-slate-700">
-          You can also{" "}
-          <a className="underline" href={`mailto:${contactEmail}`}>
-            email me directly
-          </a>
-          .
+        {alert.show && <Alert {...alert} />}
+        <p className="direct">
+          You can also <a href={`mailto:${contactEmail}`}>email me directly</a>.
         </p>
       </div>
 
-      <OptionalScene>
-        <ContactScene currentAnimation={currentAnimation} />
-      </OptionalScene>
+      <div
+        aria-hidden="true"
+        className="signal-fox"
+        style={{ "--scene-image": "url(" + backdrop + ")" }}
+      >
+        <div className="projector" />
+        <OptionalScene>
+          <ContactScene currentAnimation={currentAnimation} />
+        </OptionalScene>
+      </div>
     </section>
   );
 };

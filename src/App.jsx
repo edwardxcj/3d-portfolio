@@ -1,6 +1,12 @@
-import { lazy, Suspense } from "react";
-import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect } from "react";
+import {
+  Route,
+  BrowserRouter as Router,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import Navbar from "./components/Navbar";
+import "./robotics/pages.css";
 
 const Home = lazy(() => import("./pages/Home"));
 const IslandHome = lazy(() => import("./pages/IslandHome"));
@@ -8,23 +14,45 @@ const About = lazy(() => import("./pages/About"));
 const Projects = lazy(() => import("./pages/Projects"));
 const Contact = lazy(() => import("./pages/Contact"));
 
-const App = () => {
+function Portfolio() {
+  const { pathname } = useLocation();
+  const original = pathname === "/island" || pathname === "/island/";
+  const page = pathname.split("/")[1];
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
-    <main className="bg-slate-300/20 h-full">
-      <Router>
-        <Navbar />
-        <Suspense fallback={<p className="max-container" role="status">Loading page…</p>}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/island" element={<IslandHome />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/contact" element={<Contact />} />
-          </Routes>
-        </Suspense>
-      </Router>
+    <main
+      id={page && !original ? "cx-pages" : undefined}
+      data-view={page}
+      className={original ? "bg-slate-300/20 h-full" : "site-surface"}
+    >
+      <Navbar />
+      <Suspense
+        fallback={
+          <p className="max-container" role="status">
+            Loading page…
+          </p>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/island" element={<IslandHome />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/contact" element={<Contact />} />
+        </Routes>
+      </Suspense>
     </main>
   );
-};
+}
 
-export default App;
+export default function App() {
+  return (
+    <Router>
+      <Portfolio />
+    </Router>
+  );
+}

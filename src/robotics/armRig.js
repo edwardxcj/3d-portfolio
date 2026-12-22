@@ -1,6 +1,8 @@
 import * as T from "three";
 import { buildHeroHand } from "./hand.js";
 import { solveIK } from "./solveIK.js";
+import { casingMaterial, mountTurntable } from "./turntable.js";
+
 export function createLabRobot(source, empty) {
   const W = 1672,
     H = 941;
@@ -26,7 +28,9 @@ export function createLabRobot(source, empty) {
   const albedo = makeTexture(source),
     room = makeTexture(empty);
   const cursor = new T.Vector3();
+  const orbit = new T.Vector3(0, 1407, 1);
   const uniforms = {
+    orbit: { value: orbit },
     photo: {
       value: albedo,
     },
@@ -53,24 +57,35 @@ export function createLabRobot(source, empty) {
       uniforms,
       vertexShader,
       fragmentShader: `
-    uniform sampler2D photo,backgroundMap;
-    uniform vec3 inputPose;
+    uniform sampler2D backgroundMap;
+    uniform vec3 inputPose, orbit;
     varying vec2 uv0;
     void main(){
       vec2 p=vec2(uv0.x,1.-uv0.y)*vec2(1672.,941.);
-      vec3 base=texture2D(photo,uv0).rgb;
-      vec3 lab=texture2D(backgroundMap,uv0).rgb;
-      float bottom=mix(614.,592.,smoothstep(1000.,1160.,p.x));
-      float m=smoothstep(575.,685.,p.x)*(1.-smoothstep(1567.,1617.,p.x))
-             *smoothstep(47.,84.,p.y)*(1.-smoothstep(bottom,bottom+35.,p.y));
-      vec3 color=mix(base,lab,m);
+      // The equipment on the back wall shifts less than the spindle.
+      float farWall = 1. - smoothstep(450.,619.,p.y);
+      vec2 offset=vec2((1407.-orbit.y)*.000036+inputPose.x*.003,inputPose.y*.002);
+      vec2 offsetUV=uv0+offset*farWall*4.*uv0*(1.-uv0);
+      vec3 lab=texture2D(backgroundMap,offsetUV).rgb;
+      // Replace the photographed pedestal with the revolving spindle. Reveal
+      // an extension of the bare wall where it used to stand.
+      float mask=smoothstep(1090.,1150.,p.x)*smoothstep(615.,647.,p.y);
+      vec2 bare=vec2(uv0.x,1.-(618.+(p.y-618.)*.22)/941.);
+      float fade=1.-smoothstep(700.,718.,p.y);
+      vec3 color=mix(lab,texture2D(backgroundMap,bare).rgb,mask*fade);
+      vec2 foot=(p-vec2(orbit.y,705.))/vec2(246.*orbit.z,17.);
+      float pool=exp(-foot.y*foot.y)*exp(-pow(abs(foot.x),6.));
+      color*=1.-.68*pool;
+      color+=vec3(.013,.16,.165)*orbit.x*exp(-abs(foot.y-.91))*exp(-foot.x*foot.x*1.7);
       vec2 light=(p-vec2(837.+128.*inputPose.x,727.+19.*inputPose.y))/vec2(131.,26.);
       color+=vec3(.012,.044,.051)*exp(-dot(light,light))*inputPose.z*max(.0,.52+.5*inputPose.y);
       gl_FragColor=vec4(color,1.);
     }`,
     }),
   );
-  backdrop.position.set(W / 2, H / 2, -620);
+  // The fingertips travel nearly 800 units behind the pivot on their
+  // far pass. Keep the lab behind the full swept volume.
+  backdrop.position.set(W / 2, H / 2, -1050);
   scene.add(backdrop);
   const face = new T.ShaderMaterial({
     uniforms,
@@ -78,7 +93,7 @@ export function createLabRobot(source, empty) {
     side: T.DoubleSide,
     fragmentShader: `
     uniform sampler2D photo;
-    uniform vec3 inputPose;
+    uniform vec3 inputPose, orbit;
     varying vec3 n;
     varying vec2 uv0;
     varying vec3 world;
@@ -93,10 +108,14 @@ export function createLabRobot(source, empty) {
       float bright=smoothstep(.025,.25,dot(c,vec3(.22,.63,.15)));
       vec3 refl=mix(vec3(.2,.77,.95),vec3(.9,.96,1.),bright);
       vec3 light=refl*(highlight*(.035+.085*bright)+edge*edge*.17);
-      c+=inputPose.z*(light+c*.14*(diffuse-.72))*(1.-c);
+      float facing=clamp(nn.z,0.,1.);
+      float fill=mix(1.,.58+.42*facing,orbit.x);
+      c*=fill;
+      c+=max(inputPose.z,orbit.x)*(light+c*.14*(diffuse-.72))*(1.-c);
       gl_FragColor=vec4(c,1.);
     }`,
   });
+  const cladding = casingMaterial(uniforms, vertexShader);
   const graphite = new T.MeshPhongMaterial({
     color: 0x0d1318,
     specular: 0x607688,
@@ -258,12 +277,25 @@ export function createLabRobot(source, empty) {
         tangent.y * nu + normal.y * nv,
       ];
     }
-    for (const p of verts) {
-      const [z, nx, ny] = profile(p);
-      positions.push(p.x - origin.x, p.y - origin.y, z - origin.z);
-      normals.push(nx, ny, 1);
-      uvs.push(p.x / W, p.y / H);
+    // Mirror the crowned lid across the middle of the casing. Its back
+    // has its own normals, highlights and unbroken UVs when viewed from behind.
+    for (const sign of [1, -1]) {
+      for (const p of verts) {
+        const [z, nx, ny] = profile(p);
+        const height = sign > 0 ? z : 2 * zFront - thickness - z;
+        positions.push(p.x - origin.x, p.y - origin.y, height - origin.z);
+        normals.push(nx, ny, sign);
+        uvs.push(p.x / W, p.y / H);
+      }
     }
+    const faceCount = indices.length,
+      back = verts.length;
+    for (let i = 0; i < faceCount; i += 3)
+      indices.push(
+        indices[i] + back,
+        indices[i + 2] + back,
+        indices[i + 1] + back,
+      );
     const buf = (a, n) => new T.Float32BufferAttribute(a, n);
     const front = new T.BufferGeometry();
     front.setAttribute("position", buf(positions, 3));
@@ -273,7 +305,27 @@ export function createLabRobot(source, empty) {
     const skin = new T.Mesh(front, face);
     parent.add(skin);
     const wall = [],
+      sideUV = [],
       tris = [];
+    const perimeter = outline2.reduce(
+      (sum, p, i) => sum + p.distanceTo(outline2[(i + 1) % count]),
+      0,
+    );
+    const panelCount = Math.max(2, Math.round(perimeter / (thickness * 1.65)));
+    const rings = [0, 0.038, 0.095, 0.905, 0.962, 1];
+    const side = T.ShapeUtils.isClockWise(outline2) ? -1 : 1;
+    const bevel = [0, 0.041, 0.057, 0.057, 0.041, 0];
+    // Adjacent bevel strips must share the exact same lip at every corner.
+    const outward = verts.map(() => new T.Vector2());
+    for (let i = 0; i < count; i++) {
+      const j = (i + 1) % count;
+      const delta = verts[j].clone().sub(verts[i]).normalize();
+      const normal = new T.Vector2(delta.y, -delta.x);
+      outward[i].add(normal);
+      outward[j].add(normal);
+    }
+    for (let i = 0; i < count; i++) outward[i].normalize();
+    let distance = 0;
     function join(i, j) {
       const sub = mid.get(Math.min(i, j) * 100000 + Math.max(i, j));
       if (sub !== undefined) {
@@ -282,45 +334,185 @@ export function createLabRobot(source, empty) {
         return;
       }
       const n = wall.length / 3;
+      const span = verts[i].distanceTo(verts[j]);
+      const direction = verts[j].clone().sub(verts[i]).normalize();
       for (const index of [i, j]) {
-        const p = verts[index],
-          x = p.x - origin.x,
-          y = p.y - origin.y,
-          z = profile(p)[0] - origin.z;
-        wall.push(
-          x,
-          y,
-          z,
-          x + (center.x - p.x) * 0.045,
-          y + (center.y - p.y) * 0.045,
-          z - thickness,
-        );
+        const p = verts[index];
+        const vx = index < count ? outward[index].x : direction.y;
+        const vy = index < count ? outward[index].y : -direction.x;
+        const z = profile(p)[0];
+        const depth = thickness - 2 * (zFront - z);
+        for (let k = 0; k < rings.length; k++) {
+          const lift = bevel[k] * Math.min(55, thickness) * side;
+          wall.push(
+            p.x - origin.x + lift * vx,
+            p.y - origin.y + lift * vy,
+            z - origin.z - depth * rings[k],
+          );
+          sideUV.push(
+            ((distance + (index === i ? 0 : span)) * panelCount) / perimeter,
+            rings[k],
+          );
+        }
       }
-      tris.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+      for (let k = 0; k < rings.length - 1; k++) {
+        const a = n + k,
+          b = a + rings.length;
+        tris.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+      distance += span;
     }
     for (let i = 0; i < count; i++) join(i, (i + 1) % count);
-    const off = wall.length / 3;
-    for (const p of outline2)
-      wall.push(
-        p.x - origin.x + (center.x - p.x) * 0.045,
-        p.y - origin.y + (center.y - p.y) * 0.045,
-        profile(p)[0] - origin.z - thickness,
-      );
-    for (const [a, b, c] of faces) tris.push(off + a, off + c, off + b);
     const casing = new T.BufferGeometry();
     casing.setAttribute("position", buf(wall, 3));
+    casing.setAttribute("uv", buf(sideUV, 2));
     casing.setIndex(tris);
     casing.computeVertexNormals();
-    parent.add(new T.Mesh(casing, graphite));
+    parent.add(new T.Mesh(casing, cladding));
     return skin;
   }
-  const fixed = pivot(scene, 1420, 490, 0);
-  const shoulder = pivot(scene, 1420, 490, 0);
+  const assembly = pivot(scene, 1407, 575, 0);
+  const fixed = pivot(assembly, 1420, 490, 0);
+  const stand = mountTurntable(scene, uniforms, assembly);
+  const shoulder = pivot(assembly, 1420, 490, 0);
   const elbow = pivot(shoulder, 1420, 170, 24);
   const wrist = pivot(elbow, 947, 332, 120);
   rotor(fixed, 1398, 497, -112, 93, 66);
   rotor(shoulder, 1415, 172, -6, 68, 55);
   rotor(elbow, 949, 327, 72, 47, 46);
+  // Mechanical details revealed on the return side. Each hose is fixed to
+  // one link, and meets a rigid fitting at the pivot of the next link.
+  function cable(parent, route, radius, material) {
+    const path = new T.CatmullRomCurve3(
+      route.map(([x, y, z]) => point(parent, x, y, z)),
+    );
+    const geometry = new T.TubeGeometry(path, 36, radius, 8, false);
+    parent.add(new T.Mesh(geometry, material));
+  }
+  const lightGuide = new T.MeshBasicMaterial({ color: 0x5efff8 });
+  const markerLight = new T.MeshBasicMaterial({ color: 0xffac4a });
+  for (const z of [-45, -20]) {
+    cable(
+      shoulder,
+      [
+        [1467, 475, z],
+        [1532, 374, z],
+        [1547, 283, z],
+        [1503, 198, z],
+        [1446, 160, z],
+      ],
+      9,
+      rubber,
+    );
+    cable(
+      elbow,
+      [
+        [1401, 152, z],
+        [1303, 108, z],
+        [1160, 151, z],
+        [1075, 150, z],
+        [1030, 205, z],
+        [980, 273, z],
+      ],
+      8,
+      rubber,
+    );
+  }
+  cable(
+    elbow,
+    [
+      [1114, 212, -47],
+      [1178, 186, -49],
+      [1248, 160, -47],
+    ],
+    2.3,
+    lightGuide,
+  );
+  cable(
+    shoulder,
+    [
+      [1400, 308, -75],
+      [1382, 350, -80],
+      [1364, 386, -75],
+    ],
+    2,
+    markerLight,
+  );
+  function spindle(parent, x, y, z, r, depth, material, segments = 48) {
+    const part = add(
+      parent,
+      new T.CylinderGeometry(r, r, depth, segments),
+      material,
+      x,
+      y,
+      z,
+    );
+    part.rotation.x = Math.PI / 2;
+  }
+  // The shaft connects both sides of the fork, including at steep angles.
+  spindle(fixed, 1420, 490, -20, 84, 214, graphite);
+  spindle(fixed, 1420, 490, -127, 86, 46, steel);
+  spindle(fixed, 1420, 490, -153, 80, 9, graphite);
+  spindle(fixed, 1420, 490, -156, 62, 11, rubber);
+  spindle(fixed, 1420, 490, -162, 51, 7, graphite);
+  // Concentric fasteners on the reverse face of each motor housing.
+  for (const [part, y, z, radius] of [
+    [fixed, 490, -166, 48],
+    [shoulder, 170, -82, 35],
+  ]) {
+    const ring = (ratio, gauge, finish) =>
+      add(
+        part,
+        new T.TorusGeometry(radius * ratio, gauge, 8, 52),
+        finish,
+        1420,
+        y,
+        z,
+      );
+    ring(0.96, 1.25, steel);
+    ring(0.6, 1.8, rubber);
+    spindle(part, 1420, y, z - 1, radius * 0.52, 5, steel);
+    spindle(part, 1420, y, z - 4, radius * 0.35, 3, graphite);
+    spindle(part, 1420, y, z - 6, radius * 0.16, 4, rubber, 6);
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4 + 0.196;
+      spindle(
+        part,
+        1420 + radius * 0.78 * Math.cos(angle),
+        y + radius * 0.78 * Math.sin(angle),
+        z - 1,
+        radius * 0.062,
+        4,
+        steel,
+        6,
+      );
+    }
+  }
+  add(fixed, new T.TorusGeometry(58, 1.8, 8, 56), lightGuide, 1420, 490, -162);
+  for (let i = 0; i < 8; i++) {
+    const theta = (i * Math.PI) / 4;
+    spindle(
+      fixed,
+      1420 + 70 * Math.cos(theta),
+      490 + 70 * Math.sin(theta),
+      -158,
+      4,
+      3,
+      steel,
+      6,
+    );
+  }
+  spindle(shoulder, 1420, 170, -59, 60, 24, graphite);
+  spindle(shoulder, 1420, 170, -72, 49, 9, rubber);
+  spindle(shoulder, 1420, 170, -78, 39, 7, steel);
+  add(
+    shoulder,
+    new T.TorusGeometry(46, 1.6, 8, 48),
+    markerLight,
+    1420,
+    170,
+    -77,
+  );
   // Rear bearing, base, and stationary front cover.
   shell(
     fixed,
@@ -328,13 +520,6 @@ export function createLabRobot(source, empty) {
     -60,
     65,
     14,
-  );
-  shell(
-    fixed,
-    "M1218 550 L1232 547 L1264 547 L1262 578 L1297 575 L1328 574 L1451 570 L1565 577 L1565 606 L1572 610 L1573 621 L1622 622 L1625 644 L1664 649 L1669 673 L1123 681 L1137 656 L1150 652 L1150 644 L1189 641 L1190 632 L1215 631 L1214 617 Q1194 600 1217 581 Z",
-    129,
-    145,
-    9,
   );
   shell(
     fixed,
@@ -398,11 +583,39 @@ export function createLabRobot(source, empty) {
   const poseHand = buildHeroHand(wrist, shell, pivot, joint);
   const anchor = point(wrist, 972, 363, 135);
   const marker = new T.Vector3();
-  function pose(x, y, curl) {
+  function pose(x, y, curl, yaw = 0, pitch = 0) {
+    // Orbit about the centre of the whole arm, not the servo. This keeps
+    // the fingertips in-frame and leaves room for the introduction on the left.
+    const angle = yaw % (2 * Math.PI),
+      side = Math.sin(angle),
+      front = Math.cos(angle);
+    const turn = T.MathUtils.smoothstep(1 - front, 0, 0.36);
+    const frontWindow = T.MathUtils.smoothstep(front, 0.34, 1);
+    const scale =
+      1 -
+      (0.145 - 0.08 * side * side) * turn -
+      0.18 * Math.max(-side, 0) * frontWindow -
+      0.024 * Math.min(1, 1.8 * Math.abs(x) + Math.abs(y)) * frontWindow;
+    orbit.set(turn, 1407, scale);
+    assembly.scale.setScalar(scale);
+    assembly.position.x =
+      1168 + (1407 - 1168) * front * scale - side * (74 - 58 * side) * scale;
+    assembly.position.y = H - 575;
+    assembly.rotation.set(pitch * 0.62 + 0.022 * side * side, angle, 0, "XYZ");
+    stand(angle, scale);
+    // Lift the gripper as it swings across the viewer. Roll the wrist a
+    // little on steep views so the fingers do not all project into one line.
+    x *= 1 - 0.58 * turn;
+    y = y * (1 - 0.6 * turn) - 0.34 * side * side - 0.11 * Math.max(y, 0) ** 2;
     const a = solveIK(x, y);
     shoulder.rotation.set(0.008 * y, -0.018 * x, a.shoulder, "ZYX");
     elbow.rotation.set(0.029 * y, 0.024 * x, a.elbow, "ZYX");
-    wrist.rotation.set(0.075 * y, -0.095 * x, a.wrist, "ZYX");
+    wrist.rotation.set(
+      0.075 * y,
+      -0.095 * x - 0.4 * side ** 5,
+      a.wrist + 0.076 * Math.max(y, 0) * frontWindow,
+      "ZYX",
+    );
     poseHand(curl, x);
     cursor.set(
       x,
@@ -413,6 +626,7 @@ export function createLabRobot(source, empty) {
     marker.copy(anchor);
     wrist.localToWorld(marker);
     return {
+      hub: assembly.position.x,
       x: marker.x,
       y: H - marker.y,
     };
@@ -430,6 +644,7 @@ export function createLabRobot(source, empty) {
     room.dispose();
     scene.clear();
   }
+  pose(0, 0, 0);
   return {
     scene,
     camera,

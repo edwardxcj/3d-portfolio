@@ -1,116 +1,75 @@
+import backdrop from "../assets/lab/arm.jpg";
 import CTA from "../components/CTA";
 import ProjectPreview from "../components/ProjectPreview";
 import { projects } from "../constants";
 
-const Projects = () => {
+export default function Projects() {
   return (
-    <section className="max-container">
-      <h1 className="head-text">
-        Projects{" "}
-        <span className="blue-gradient_text drop-shadow font-semibold">
-          &amp; Research
-        </span>
-      </h1>
-
-      <p className="mt-5 max-w-2xl text-slate-600">
-        Web applications I’ve built and research I’m working on at Macquarie
-        University.
-      </p>
-
-      <div className="my-10 grid gap-6 sm:grid-cols-2">
-        {projects.map((project) => {
-          const hasCaseStudy = project.preview || project.milestones;
-
-          return (
-            <article
-              key={project.name}
-              className={`rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 ${
-                hasCaseStudy
-                  ? "grid items-center gap-7 sm:col-span-2 md:grid-cols-2 md:gap-9"
-                  : ""
-              }`}
-            >
-              <div>
-                {project.iconUrl && (
-                  <div
-                    className="block-container mb-5 h-12 w-12"
-                    aria-hidden="true"
-                  >
-                    <div className={`btn-back rounded-xl ${project.theme}`} />
-                    <div className="btn-front flex items-center justify-center rounded-xl">
-                      <img
-                        src={project.iconUrl}
-                        alt=""
-                        className="h-1/2 w-1/2 object-contain"
-                      />
-                    </div>
-                  </div>
-                )}
-                {project.status && (
-                  <p className="mb-2 text-sm font-semibold text-blue-700">
-                    {project.status}
-                  </p>
-                )}
-                <h2 className="font-poppins text-2xl font-semibold text-slate-900">
-                  {project.name}
-                </h2>
-                <p className="mt-3 leading-relaxed text-slate-700">
-                  {project.description}
-                </p>
-                {project.contribution && (
-                  <p className="mt-3 leading-relaxed text-slate-700">
-                    {project.contribution}
-                  </p>
-                )}
-                <p className="mt-4 text-sm font-medium text-slate-600">
-                  {project.technologies}
-                </p>
-                {project.links.length > 0 && (
-                  <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
-                    {project.links.map((link) => (
-                      <a
-                        key={link.url}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${link.label} for ${project.name}`}
-                        className="font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900"
-                      >
-                        {link.label}
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {project.preview && (
-                <ProjectPreview
-                  name={project.name}
-                  preview={project.preview}
-                />
-              )}
-              {project.milestones && (
-                <dl className="divide-y divide-slate-200 rounded-xl bg-slate-50 px-5">
-                  {project.milestones.map(({ label, description }) => (
-                    <div key={label} className="py-4">
-                      <dt className="font-semibold text-slate-900">{label}</dt>
-                      <dd className="mt-1 text-sm leading-relaxed text-slate-700">
-                        {description}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-            </article>
-          );
-        })}
+    <section
+      className="work-page page-inset"
+      style={{ "--scene-image": "url(" + backdrop + ")" }}
+    >
+      <div className="work-intro">
+        <h1>Projects &amp; Research</h1>
+        <div className="signal-rule" />
+        <p>
+          Web applications I’ve built and research I’m working on at Macquarie
+          University.
+        </p>
       </div>
-
-      <hr className="border-slate-200" />
-
+      {projects.map((project) => (
+        <article
+          key={project.name}
+          className={project.milestones ? "research" : "web-work"}
+        >
+          <div className="project-copy">
+            {project.status && <p className="work-status">{project.status}</p>}
+            <h2>{project.name}</h2>
+            <p>{project.description}</p>
+            {project.contribution && <p>{project.contribution}</p>}
+            <p className="stack">{project.technologies}</p>
+            {project.links.length > 0 && (
+              <div className="work-links">
+                {project.links.map((link) => (
+                  <a
+                    key={link.url}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={link.label + " for " + project.name}
+                  >
+                    {link.label}
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path
+                        d="M2 14 14 2M3 2h11v11"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      />
+                    </svg>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+          {project.preview && (
+            <div className="live-view">
+              <ProjectPreview name={project.name} preview={project.preview} />
+            </div>
+          )}
+          {project.milestones && (
+            <dl>
+              {project.milestones.map(({ label, description }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{description}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </article>
+      ))}
       <CTA />
     </section>
   );
-};
-
-export default Projects;
+}

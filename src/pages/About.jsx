@@ -1,116 +1,110 @@
-import {
-  VerticalTimeline,
-  VerticalTimelineElement,
-} from "react-vertical-timeline-component";
-
+import backdrop from "../assets/lab/room.jpg";
+import { useEffect, useRef } from "react";
 import CTA from "../components/CTA";
 import { education, experiences, skills } from "../constants";
+import { mountGlobe } from "../robotics/globe";
 
-import "react-vertical-timeline-component/style.min.css";
+const symbols = [
+  <path key="code" d="M10 8 3 15l7 7m12-14 7 7-7 7M19 4l-6 22" />,
+  <g key="data">
+    <ellipse cx="16" cy="7" rx="11" ry="4" />
+    <path d="M5 7v17c0 5.4 22 5.4 22 0V7M5 15.5c0 5.4 22 5.4 22 0" />
+  </g>,
+  <g key="arm">
+    <path d="M3 28h17M6 28l1-4h9l1 4m-8-4 3-10m3 10 1-10M18 9l6-4 3 4-7 5m6-6 2 6m-3 5 1-4 4-1 1 3M9 12 4 9" />
+    <circle cx="14" cy="11" r="4" />
+  </g>,
+];
 
-const About = () => {
+export default function About() {
+  const globe = useRef(null);
+  useEffect(() => mountGlobe(globe.current), []);
   return (
-    <section className="max-container">
-      <h1 className="head-text">
-        Hello, I’m{" "}
-        <span className="blue-gradient_text font-semibold drop-shadow">
-          Changjian (Edward) Xiong
-        </span>
-      </h1>
-
-      <div className="mt-5 flex flex-col gap-3 text-slate-500">
-        <p>
-          I’m a Sydney-based software developer and Teaching Assistant at
-          Macquarie University, where I teach data science and unstructured
-          data mining. My professional work spans e-commerce websites, Java
-          applications and data systems.
-        </p>
-        <p>
-          At Macquarie’s Embodied AI and Systems Lab, I work on robotic
-          manipulation. I’m interested in vision-language-action models and
-          how robots can learn from fewer demonstrations.
-        </p>
-      </div>
-
-      <div className="pt-10">
-        <h2 className="subhead-text">Technical Skills</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          {skills.map((skill) => (
-            <div className="rounded-xl border border-slate-200 bg-white p-4" key={skill.name}>
-              <h3 className="font-semibold text-slate-900">{skill.name}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                {skill.technologies}
-              </p>
-            </div>
-          ))}
+    <section className="profile-page">
+      <div className="profile-intro">
+        <div className="profile-copy">
+          <h1>
+            <span>Hello, I’m </span>Changjian (Edward) Xiong
+          </h1>
+          <div className="signal-rule" />
+          <p>
+            I’m a Sydney-based software developer and Teaching Assistant at
+            Macquarie University, where I teach data science and unstructured
+            data mining. My professional work spans e-commerce websites, Java
+            applications and data systems.
+          </p>
+          <p>
+            At Macquarie’s Embodied AI and Systems Lab, I work on robotic
+            manipulation. I’m interested in vision-language-action models and
+            how robots can learn from fewer demonstrations.
+          </p>
+        </div>
+        <div
+          className="planet-stage"
+          style={{ "--scene-image": "url(" + backdrop + ")" }}
+          aria-hidden="true"
+        >
+          <canvas ref={globe} />
         </div>
       </div>
-
-      <div className="py-16">
-        <h2 className="subhead-text">Work and Teaching Experience</h2>
-
-        <div className="mt-12 flex">
-          <VerticalTimeline>
-            {experiences.map((experience) => (
-              <VerticalTimelineElement
-                key={experience.organisation}
-                date={experience.date}
-                iconStyle={{ background: experience.colour }}
-                contentStyle={{
-                  borderBottom: "8px",
-                  borderStyle: "solid",
-                  borderBottomColor: experience.colour,
-                  boxShadow: "none",
-                }}
-              >
-                <div>
-                  <h3 className="text-black text-xl font-poppins font-semibold">
-                    {experience.title}
-                  </h3>
-                  <p
-                    className="text-black-500 font-medium text-base"
-                    style={{ margin: 0 }}
-                  >
-                    {experience.organisation}
-                  </p>
-                </div>
-
-                <ul className="my-5 list-disc ml-5 space-y-2">
-                  {experience.points.map((point) => (
-                    <li
-                      key={point}
-                      className="pl-1 text-sm font-normal text-slate-600"
-                    >
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-              </VerticalTimelineElement>
+      <div className="page-inset">
+        <section className="skills-block">
+          <h2 className="section-title">Technical Skills</h2>
+          <div className="skills-list">
+            {skills.map((skill, index) => (
+              <section key={skill.name}>
+                <svg
+                  viewBox="0 0 32 32"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.55"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                >
+                  {symbols[index]}
+                </svg>
+                <h3>{skill.name}</h3>
+                <p>{skill.technologies}</p>
+              </section>
             ))}
-          </VerticalTimeline>
-        </div>
+          </div>
+        </section>
+        <section className="history">
+          <h2 className="section-title">Work and Teaching Experience</h2>
+          <ol>
+            {experiences.map((experience) => (
+              <li key={experience.organisation}>
+                <p className="period">{experience.date}</p>
+                <div className="appointment">
+                  <h3>{experience.title}</h3>
+                  <p>{experience.organisation}</p>
+                  <ul>
+                    {experience.points.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="education">
+          <h2 className="section-title">Education</h2>
+          <ul>
+            {education.map((entry) => (
+              <li key={entry.institution}>
+                <h3>{entry.degree}</h3>
+                <p>
+                  {entry.institution} · {entry.date}
+                </p>
+                <p>{entry.focus}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <CTA />
       </div>
-
-      <div className="pb-12">
-        <h2 className="subhead-text">Education</h2>
-        <ul className="mt-5 divide-y divide-slate-200">
-          {education.map((entry) => (
-            <li className="py-4" key={entry.institution}>
-              <h3 className="font-semibold text-slate-900">{entry.degree}</h3>
-              <p className="mt-1 text-slate-600">
-                {entry.institution} · {entry.date}
-              </p>
-              <p className="mt-1 text-sm text-slate-600">{entry.focus}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <hr className="border-slate-200" />
-
-      <CTA />
     </section>
   );
-};
-
-export default About;
+}

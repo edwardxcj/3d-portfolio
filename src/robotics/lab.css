@@ -110,8 +110,16 @@
       #90efff18,
       transparent 100%
     ),
-    radial-gradient(ellipse 7% 2% at 73.4% 71%, #2afdff4a, transparent),
-    radial-gradient(ellipse 8% 1.9% at 90.1% 71%, #00edff42, transparent),
+    radial-gradient(
+      ellipse 7% 2% at calc(var(--hub, 84%) - 10%) 71%,
+      #2afdff4a,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 8% 1.9% at calc(var(--hub, 84%) + 6%) 71%,
+      #00edff42,
+      transparent
+    ),
     radial-gradient(ellipse 2% 5% at 78% 19%, #ff8c193f, transparent);
   animation: labPulse 4.8s ease-in-out infinite alternate;
 }
@@ -861,7 +869,7 @@
     animation: none;
   }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-plate :is(img, canvas) {
-    object-position: 24% center;
+    object-position: 45% center;
   }
 }
 @media (min-width: 681px) and (max-aspect-ratio: 50/29) {
@@ -875,5 +883,88 @@
   }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-content {
     padding-top: max(0px, (100svh - 159cqw) * 0.46);
+  }
+}
+
+#cx-arm-lab .lab-stage[data-interactive] .lab-touch {
+  cursor: grab;
+}
+#cx-arm-lab .lab-stage[data-dragging],
+#cx-arm-lab .lab-stage[data-dragging] .lab-touch {
+  cursor: grabbing;
+}
+#cx-arm-lab .lab-stage[data-screen="home"] .lab-content {
+  pointer-events: none;
+}
+#cx-arm-lab .lab-stage[data-interactive] .lab-touch {
+  pointer-events: auto;
+}
+#cx-arm-lab .lab-pin {
+  transition:
+    color 0.2s,
+    opacity 0.22s;
+}
+#cx-arm-lab .lab-stage:is([data-orbit], [data-dragging]) .lab-pin {
+  opacity: 0;
+  pointer-events: none;
+}
+#cx-arm-lab .lab-position {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: max(142px, 12.5cqw);
+}
+#cx-arm-lab .lab-waypoint {
+  color: var(--signal);
+  font-size: max(14px, 1.21cqw);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  min-height: 44px;
+  width: 100%;
+  animation: labAppear 0.28s ease-out;
+}
+#cx-arm-lab .lab-waypoint span {
+  font-size: 1.35em;
+  transition: transform 0.25s;
+}
+#cx-arm-lab .lab-waypoint:hover span {
+  transform: translateX(5px);
+}
+#cx-arm-lab .lab-ticks {
+  position: absolute;
+  bottom: -1px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+#cx-arm-lab .lab-ticks i {
+  height: 2px;
+  width: 10px;
+  background: #b9d0d377;
+  transition:
+    width 0.35s,
+    background 0.25s;
+}
+#cx-arm-lab .lab-ticks i[data-lit="true"] {
+  width: 25px;
+  background: var(--signal);
+  box-shadow: 0 0 8px #1fe6fc55;
+}
+#cx-arm-lab .lab-stage:not([data-interactive]) :is(.lab-ticks, .drag-prompt),
+#cx-arm-lab .lab-stage[data-interactive] .tap-prompt {
+  display: none;
+}
+#cx-arm-lab .lab-stage[data-screen="home"] .lab-foot {
+  padding-bottom: max(17px, 1.65cqw);
+}
+#cx-arm-lab .lab-stage[data-screen="home"] .lab-plate {
+  pointer-events: none;
+}
+@media (max-width: 680px) {
+  #cx-arm-lab .lab-stage[data-screen="home"] .lab-foot {
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
   }
 }

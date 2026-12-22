@@ -1,6 +1,6 @@
 # Changjian Xiong — 3D Portfolio
 
-Changjian (Edward) Xiong’s personal portfolio brings together software projects, teaching at Macquarie University, and robotics research. Move your pointer across the homepage to guide the robotic arm. Press and hold to close its fingers, or drag across the arm on a touchscreen. Choose **Explore projects** to rotate the research model and try its grip control.
+Changjian (Edward) Xiong’s personal portfolio brings together software projects, teaching at Macquarie University, and robotics research. Move your pointer across the homepage to guide the robotic arm. Press and hold to close its fingers. Drag the arm or use the left and right arrow keys to rotate it through 360°. Follow the links that appear as it turns, or press Escape to reset the view. Choose **Explore projects** to rotate the research model and try its grip control.
 
 **[Visit the live portfolio](https://changjianxiong.com/)**
 
