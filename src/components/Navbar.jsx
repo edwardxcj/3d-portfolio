@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 const links = [
   { to: "/about", label: "About" },
@@ -7,6 +7,9 @@ const links = [
 ];
 
 const Navbar = () => {
+  const { pathname } = useLocation();
+  if (pathname === "/") return null;
+
   return (
     <header className="header">
       <NavLink

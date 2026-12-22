@@ -7,7 +7,7 @@ import {
 } from "../assets/icons";
 import zeroNetSignIn from "../assets/projects/zeronet-preview.svg";
 import crownPreview from "../assets/projects/crown-preview.svg";
-import portfolioPreview from "../assets/projects/portfolio-preview.svg";
+import portfolioPreview from "../assets/lab/arm.jpg";
 
 export const skills = [
   {
@@ -150,18 +150,19 @@ export const projects = [
     theme: "btn-back-blue",
     name: "3D Developer Portfolio",
     description:
-      "This portfolio pairs an interactive 3D island with pages about my work and projects. The contact form uses EmailJS to deliver visitor messages.",
+      "I built a robotic arm that follows the pointer and curls its fingers on press. You can also explore my original 3D island and send me a message through the EmailJS contact form.",
     technologies: "React, Three.js, React Three Fiber, EmailJS",
     preview: {
       url: "/",
       siteUrl: "/",
       source: portfolioPreview,
-      alt: "The portfolio homepage with its 3D island and introduction card",
-      width: 1512,
-      height: 861,
+      alt: "A robotic arm and articulated hand in a dark laboratory",
+      width: 1672,
+      height: 941,
       waitForScene: true,
     },
     links: [
+      { label: "Original island", url: "/island" },
       { label: "GitHub", url: "https://github.com/edwardxcj/3d-portfolio" },
     ],
   },

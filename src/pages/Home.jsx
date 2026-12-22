@@ -1,94 +1,321 @@
-import { lazy, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
-import HomeInfo from "../components/HomeInfo";
-import OptionalScene from "../components/OptionalScene";
-import sakura from "../assets/sakura.mp3";
-import { soundoff, soundon } from "../assets/icons";
+import { projects } from "../constants";
+import arm from "../assets/lab/arm.jpg";
+import room from "../assets/lab/room.jpg";
+import "../robotics/lab.css";
 
-const HomeScene = lazy(() => import("../components/HomeScene"));
+const Inspection = lazy(() => import("../robotics/Inspection"));
 
-const Home = () => {
-  const audioRef = useRef(null);
-  const [currentStage, setCurrentStage] = useState(null);
-  const [isPlayingMusic, setIsPlayingMusic] = useState(false);
-  const [musicFailed, setMusicFailed] = useState(false);
-  const clearStage = useCallback(() => setCurrentStage(null), []);
+function Home() {
+  const [selected, select] = useState(null);
+  const stage = useRef(null);
+  const plate = useRef(null);
+  const canvas = useRef(null);
+  const pin = useRef(null);
+  const name = useRef(null);
+  const current = projects[selected];
+  const exploring = selected !== null;
 
   useEffect(() => {
-    const audio = audioRef.current;
-    return () => audio.pause();
-  }, []);
+    if (exploring) return;
+    const heading = name.current;
+    const scope = stage.current;
+    let disposed = false;
+    let cleanup;
 
-  const handleMusicToggle = async () => {
-    const audio = audioRef.current;
-    if (!audio.paused) {
-      audio.pause();
-      return;
-    }
-
-    setMusicFailed(false);
-    if (!audio.hasAttribute("src") || audio.error) {
-      audio.volume = 0.4;
-      audio.src = sakura;
-    }
-
-    try {
-      await audio.play();
-    } catch (error) {
-      if (error.name !== "AbortError" && audioRef.current === audio) {
-        setIsPlayingMusic(false);
-        setMusicFailed(true);
+    function fitTitle() {
+      if (disposed) return;
+      heading.style.transform = "";
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      const width = range.getBoundingClientRect().width;
+      const narrow = scope.clientWidth <= 680;
+      if (width) {
+        const factor = Math.min(
+          narrow ? 1.03 : 1.14,
+          (scope.clientWidth * (narrow ? 0.87 : 0.33)) / width,
+        );
+        heading.style.transform = "scaleX(" + factor + ")";
       }
     }
-  };
+
+    const observer = new ResizeObserver(fitTitle);
+    observer.observe(scope);
+    document.fonts.ready.then(fitTitle);
+
+    // The inert Projects iframe only needs the exact resting pose, not another GPU context.
+    if (window.parent === window) {
+      import("../robotics/trackArm")
+        .then(({ trackArm }) => {
+          if (disposed) return;
+          cleanup = trackArm({
+            stage: scope,
+            plate: plate.current,
+            canvas: canvas.current,
+            pin: pin.current,
+            sourceUrl: arm,
+            roomUrl: room,
+          });
+        })
+        .catch(() => {
+          /* Keep the static hero and navigation available. */
+        });
+    }
+
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      cleanup?.();
+    };
+  }, [exploring]);
+
+  useEffect(() => {
+    function key(event) {
+      if (
+        event.target.matches("input, textarea, select") ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      )
+        return;
+      if (event.key === "Escape") select(null);
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        advance(event.key === "ArrowRight" ? 1 : -1);
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+
+  function advance(delta) {
+    select((index) => {
+      const start = index ?? (delta > 0 ? -1 : 0);
+      return (start + delta + projects.length) % projects.length;
+    });
+  }
+
+  function reportReady() {
+    if (window.parent !== window) {
+      requestAnimationFrame(() => {
+        window.parent.postMessage(
+          { type: "portfolio-scene-ready" },
+          window.location.origin,
+        );
+      });
+    }
+  }
 
   return (
-    <section className="relative flex min-h-[100svh] w-full flex-col bg-gradient-to-b from-sky-100 to-slate-50">
-      <div className="pointer-events-none relative z-10 flex justify-center px-4 pt-20 sm:px-6 lg:absolute lg:left-0 lg:top-24 lg:justify-start lg:px-8 lg:pt-0 xl:px-12">
-        <HomeInfo currentStage={currentStage} />
-      </div>
-
-      <div className="relative min-h-[22rem] flex-1 lg:absolute lg:inset-0 lg:min-h-0">
-        <OptionalScene onUnavailable={clearStage}>
-          <HomeScene setCurrentStage={setCurrentStage} />
-        </OptionalScene>
-      </div>
-
-      <div className="absolute bottom-2 left-2 z-10 flex items-center gap-2">
-        <button
-          type="button"
-          aria-label="Background music"
-          aria-pressed={isPlayingMusic}
-          title={isPlayingMusic ? "Pause background music" : "Play background music"}
-          className="rounded-lg bg-white p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-          onClick={handleMusicToggle}
-        >
+    <section id="cx-arm-lab" aria-label="Changjian Xiong’s portfolio">
+      <div
+        className="lab-stage"
+        ref={stage}
+        data-screen={exploring ? "work" : "home"}
+      >
+        <div className="lab-plate" aria-hidden="true" ref={plate}>
           <img
-            src={isPlayingMusic ? soundon : soundoff}
+            src={arm}
             alt=""
-            className="h-9 w-9 object-contain"
+            width="1672"
+            height="941"
+            onLoad={reportReady}
           />
-        </button>
-        {musicFailed && (
-          <p role="status" className="rounded-lg bg-white px-3 py-2 text-sm text-slate-800">
-            Background music couldn’t play.
-          </p>
+          <canvas ref={canvas} className="lab-follow" hidden />
+          <div className="lab-lights" />
+          <div className="lab-dust">
+            {Array.from({ length: 37 }, (_, i) => (
+              <i
+                key={i}
+                style={{
+                  left: 6 + ((i * 31.35) % 87) + "%",
+                  top: 9 + ((i * 47.471) % 84) + "%",
+                  animationDelay: (-(i * 3.801) % 13) + "s",
+                  animationDuration: 7 + ((i * 7.448) % 10) + "s",
+                }}
+              />
+            ))}
+          </div>
+        </div>
+        <header className="lab-head">
+          <button
+            type="button"
+            className="lab-brand"
+            aria-label="Changjian Xiong, home"
+            onClick={() => select(null)}
+          >
+            CX
+          </button>
+          <span aria-hidden="true" />
+          <nav aria-label="Main navigation">
+            <Link to="/about">About</Link>
+            <Link to="/projects">Projects</Link>
+            <Link to="/contact">Contact</Link>
+          </nav>
+        </header>
+        <div className="lab-content">
+          {!exploring ? (
+            <div className="lab-opening">
+              <div className="lab-touch" aria-hidden="true" />
+              <div className="lab-overview">
+                <h1 ref={name}>Changjian Xiong</h1>
+                <p className="lab-role">
+                  Software developer &amp; Teaching Assistant
+                </p>
+                <div className="lab-dash" aria-hidden="true" />
+                <p className="lab-line">Code meets the physical world.</p>
+                <button
+                  type="button"
+                  className="lab-launch"
+                  onClick={() => select(0)}
+                >
+                  Explore projects
+                  <svg viewBox="0 0 28 18" aria-hidden="true">
+                    <path d="M1 9h24m-8-8 8 8-8 8" />
+                  </svg>
+                </button>
+              </div>
+              <button
+                ref={pin}
+                type="button"
+                className="lab-pin"
+                aria-label="Robotic Manipulation · Explore the 3D model"
+                onClick={() => select(0)}
+              >
+                <span className="lab-leader" aria-hidden="true" />
+                <span className="lab-tag">Robotic Manipulation</span>
+              </button>
+            </div>
+          ) : (
+            <div className="lab-work" key={current.name}>
+              <div className="lab-copy">
+                <p className="lab-micro">
+                  {current.milestones
+                    ? "Macquarie University"
+                    : current.status || "Interactive portfolio"}
+                </p>
+                <h2 aria-live="polite">
+                  {current.milestones
+                    ? "Robotic Arm & Dexterous Hand"
+                    : current.name}
+                </h2>
+                <p className="lab-blurb">
+                  {current.milestones
+                    ? "At the Embodied AI and Systems Lab, I paired an xArm with an XHAND and used their Python SDKs to test coordinated movement. I’m now exploring teleoperation and ways to record human demonstrations."
+                    : current.description}
+                </p>
+                <p className="lab-stack">
+                  {current.technologies.split(", ").join(" · ")}
+                </p>
+                <div className="lab-links">
+                  {current.milestones && (
+                    <Link to="/projects">Research details →</Link>
+                  )}
+                  {current.preview?.siteUrl === "/" && (
+                    <button type="button" onClick={() => select(null)}>
+                      Home →
+                    </button>
+                  )}
+                  {current.links.map(({ url, label }) =>
+                    url.startsWith("/") ? (
+                      <Link key={url} to={url}>
+                        {label} →
+                      </Link>
+                    ) : (
+                      <a key={url} href={url} target="_blank" rel="noreferrer">
+                        {label} ↗
+                      </a>
+                    ),
+                  )}
+                </div>
+              </div>
+              <div className="lab-media">
+                {current.milestones ? (
+                  <Suspense
+                    fallback={
+                      <p className="lab-loader" role="status">
+                        Loading model…
+                      </p>
+                    }
+                  >
+                    <Inspection />
+                  </Suspense>
+                ) : current.preview.siteUrl === "/" ? (
+                  <button
+                    type="button"
+                    className="lab-preview"
+                    onClick={() => select(null)}
+                    aria-label="Return to the homepage"
+                  >
+                    <img
+                      alt={current.preview.alt}
+                      src={current.preview.source}
+                    />
+                    <span aria-hidden="true">→</span>
+                  </button>
+                ) : (
+                  <a
+                    className="lab-preview"
+                    href={current.preview.siteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <img
+                      alt={current.preview.alt}
+                      src={current.preview.source}
+                    />
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+        <footer className="lab-foot">
+          <button
+            type="button"
+            aria-label="Previous project"
+            onClick={() => advance(-1)}
+          >
+            <svg viewBox="0 0 14 24" aria-hidden="true">
+              <path d="M12 2 2 12l10 10" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="lab-middle"
+            onClick={() => advance(1)}
+          >
+            {exploring
+              ? [selected + 1, projects.length]
+                  .map((n) => String(n).padStart(2, "0"))
+                  .join(" / ")
+              : "Move to explore"}
+          </button>
+          <button
+            type="button"
+            aria-label="Next project"
+            onClick={() => advance(1)}
+          >
+            <svg viewBox="0 0 14 24" aria-hidden="true">
+              <path d="m2 2 10 10L2 22" />
+            </svg>
+          </button>
+        </footer>
+        {exploring && (
+          <button
+            type="button"
+            className="lab-return"
+            onClick={() => select(null)}
+          >
+            ← Home
+          </button>
         )}
       </div>
-
-      <audio
-        ref={audioRef}
-        preload="none"
-        loop
-        onPlay={() => setIsPlayingMusic(true)}
-        onPause={() => setIsPlayingMusic(false)}
-        onError={() => {
-          setIsPlayingMusic(false);
-          setMusicFailed(true);
-        }}
-      />
     </section>
   );
-};
+}
 
 export default Home;

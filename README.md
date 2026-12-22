@@ -1,18 +1,19 @@
 # Changjian Xiong — 3D Portfolio
 
-Changjian (Edward) Xiong’s personal portfolio brings together software projects, teaching at Macquarie University, and robotics research. The homepage is an interactive 3D island. Drag across the scene or use the left and right arrow keys to rotate it.
+Changjian (Edward) Xiong’s personal portfolio brings together software projects, teaching at Macquarie University, and robotics research. Move your pointer across the homepage to guide the robotic arm. Press and hold to close its fingers, or drag across the arm on a touchscreen. Choose **Explore projects** to rotate the research model and try its grip control.
 
 **[Visit the live portfolio](https://changjianxiong.com/)**
 
-[![The live portfolio homepage, showing a floating island and a greeting from Changjian Xiong](docs/portfolio-preview.jpg)](https://changjianxiong.com/)
+[![Changjian Xiong’s portfolio homepage with an interactive robotic arm in a laboratory](docs/portfolio-preview.jpg)](https://changjianxiong.com/)
 
 ## Explore the site
 
 | Page | What you’ll find |
 | --- | --- |
 | [About](https://changjianxiong.com/about) | Work and teaching experience, technical skills, and education |
-| [Projects](https://changjianxiong.com/projects) | ZeroNet, robotic arm and dexterous hand research, this portfolio, and CROWN CLOTHING |
+| [Projects](https://changjianxiong.com/projects) | Robotic arm and dexterous hand research, ZeroNet, this portfolio, and CROWN CLOTHING |
 | [Contact](https://changjianxiong.com/contact) | An EmailJS contact form with a direct email link |
+| [Original island](https://changjianxiong.com/island) | Drag or use the arrow keys to turn the island and reveal navigation prompts |
 
 The site uses React and React Router, with Three.js and React Three Fiber for the 3D scenes, Tailwind CSS for styling, and Vite for the development server and production build.
 
@@ -44,7 +45,7 @@ npm run build
 npm run preview
 ```
 
-The build writes to `dist/`. The live site is served as static files on Hostinger. Publish the contents of `dist/` to `public_html` and configure the host to serve `index.html` for direct visits to `/about`, `/projects`, and `/contact`.
+The build writes to `dist/`. The live site is served as static files on Hostinger. Publish the contents of `dist/` to `public_html` and configure the host to serve `index.html` for direct visits to `/about`, `/projects`, `/contact`, and `/island`.
 
 ## Credits
 
