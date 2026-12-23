@@ -23,7 +23,7 @@ Open **Arm controls** to adjust the seven joints and the grip, or choose **Finge
 | Project | What to try | Source |
 | --- | --- | --- |
 | [Robotic Arm and Dexterous Hand Manipulation](https://changjianxiong.com/projects) | Position the xArm 7, switch between left and right XHAND 1 models, and compare open, pinch and grip poses. | [Browser viewer](src/robotics) |
-| [JobWin](https://www.jobwinglobal.com/) | Match a résumé to jobs, track applications and practise interviews. The interface starts in English and remembers your language choice. | Private |
+| [JobWin](https://www.jobwinglobal.com/) | Match a résumé to jobs, track applications and practise interviews. The interface starts in English and remembers your language choice. | [GitHub](https://github.com/edwardxcj/JobWinGlobal) |
 | [ZeroNet](https://zeronet.vercel.app/) | Save drafts and share up to six photos or a one-minute video per post. | [GitHub](https://github.com/edwardxcj/zeronet) |
 | [3D Developer Portfolio](https://changjianxiong.com/) | Control each arm joint and finger on the homepage and spin the globe on About. | [GitHub](https://github.com/edwardxcj/3d-portfolio) |
 | [CRWN Clothing](https://crownclothings.com/) | Share a filtered collection, sync a shopping bag across devices and try a simulated checkout. | [GitHub](https://github.com/edwardxcj/CRWN-CLOTHING) |

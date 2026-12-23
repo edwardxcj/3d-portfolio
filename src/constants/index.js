@@ -131,7 +131,8 @@ export const projects = [
     contribution:
       "I built tools to match a résumé to open roles, track applications and rehearse answers with recorded interviews.",
     technologies: ["JavaScript", "Python", "Netlify Functions", "Netlify Blobs"],
-    // The source is private and JobWin blocks embedding. Link its screenshot directly.
+    repository: "https://github.com/edwardxcj/JobWinGlobal",
+    // JobWin blocks embedding. Link its screenshot directly.
     preview: {
       siteUrl: "https://www.jobwinglobal.com/",
       source: jobWinPreview,
