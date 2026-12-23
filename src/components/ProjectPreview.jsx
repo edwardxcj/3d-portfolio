@@ -27,14 +27,14 @@ export default function ProjectPreview({ name, preview }) {
 
   useEffect(() => {
     // Only embed the app when the browser can isolate its cookies and storage.
-    if (!("credentialless" in HTMLIFrameElement.prototype)) return;
+    if (!preview.url || !("credentialless" in HTMLIFrameElement.prototype)) return;
 
     const observer = new ResizeObserver(([entry]) => {
       setScale(entry.contentRect.width / preview.width);
     });
     observer.observe(container.current);
     return () => observer.disconnect();
-  }, [preview.width]);
+  }, [preview.url, preview.width]);
 
   return (
     <div
@@ -49,7 +49,7 @@ export default function ProjectPreview({ name, preview }) {
         className="block h-auto w-full"
         decoding="async"
       />
-      {scale > 0 && (
+      {preview.url && scale > 0 && (
         <iframe
           ref={frame}
           src={preview.url}
@@ -84,7 +84,7 @@ export default function ProjectPreview({ name, preview }) {
 ProjectPreview.propTypes = {
   name: PropTypes.string.isRequired,
   preview: PropTypes.shape({
-    url: PropTypes.string.isRequired,
+    url: PropTypes.string,
     siteUrl: PropTypes.string.isRequired,
     source: PropTypes.string.isRequired,
     alt: PropTypes.string.isRequired,
