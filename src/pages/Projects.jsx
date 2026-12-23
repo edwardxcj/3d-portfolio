@@ -23,8 +23,9 @@ export default function Projects() {
       <header className="work-intro">
         <h1>Projects <span>&amp;</span> Research</h1>
         <p>
-          I study robotic manipulation at Macquarie University and build web
-          applications for job seekers, creators and shoppers.
+          I build web applications and interactive 3D experiences, from a
+          bilingual job search platform to a virtual orrery. At Macquarie
+          University, I explore how people can control robots remotely.
         </p>
       </header>
 
