@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 
 export default function ProjectPreview({ name, preview }) {
@@ -79,3 +80,16 @@ export default function ProjectPreview({ name, preview }) {
     </div>
   );
 }
+
+ProjectPreview.propTypes = {
+  name: PropTypes.string.isRequired,
+  preview: PropTypes.shape({
+    url: PropTypes.string.isRequired,
+    siteUrl: PropTypes.string.isRequired,
+    source: PropTypes.string.isRequired,
+    alt: PropTypes.string.isRequired,
+    width: PropTypes.number.isRequired,
+    height: PropTypes.number.isRequired,
+    waitForScene: PropTypes.bool,
+  }).isRequired,
+};

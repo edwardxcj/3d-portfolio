@@ -1,5 +1,5 @@
-/* eslint-disable react/no-unknown-property */
 import { Canvas } from "@react-three/fiber";
+import PropTypes from "prop-types";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import Bird from "../models/Bird";
@@ -71,3 +71,7 @@ export default function HomeScene({ setCurrentStage }) {
     </div>
   );
 }
+
+HomeScene.propTypes = {
+  setCurrentStage: PropTypes.func.isRequired,
+};
