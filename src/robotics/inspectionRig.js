@@ -4,11 +4,9 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
-  CatmullRomCurve3,
   Color,
   CylinderGeometry,
   DirectionalLight,
-  ExtrudeGeometry,
   Fog,
   GridHelper,
   Group,
@@ -23,22 +21,17 @@ import {
   Points,
   PointsMaterial,
   Scene,
-  Shape,
-  TorusGeometry,
-  TubeGeometry,
   Vector3,
 } from "three";
-import { createHand } from "./hand.js";
+import { assembleArm } from "./xarm.js";
+import { poseAngles, setGripAngles } from "./xhand.js";
 
-export function buildInspection() {
+export function buildInspection(armData, handData) {
   const scene = new Scene();
   scene.background = new Color(0x030b10);
-  scene.fog = new Fog(0x030d13, 19, 32);
-  const focus = new Vector3(0.5, 3.3, 0);
+  scene.fog = new Fog(0x030d13, 23, 35);
   const camera = new PerspectiveCamera(26, 1.2, 0.1, 130);
-  camera.position.set(5, 7, 16);
-  camera.lookAt(focus);
-
+  const robot = assembleArm(armData, handData);
   const root = new Group();
   root.name = "inspection_robot";
   root.position.x = 2.6;
@@ -74,37 +67,6 @@ export function buildInspection() {
     metalness: 0.69,
     envMapIntensity: 0.14,
   });
-  const boxCache = new Map();
-
-  function roundedBox(w, h, d, r = Math.min(w, h) * 0.12) {
-    const key = [w, h, d, r].join(",");
-    if (boxCache.has(key)) return boxCache.get(key);
-    const s = new Shape();
-    s.moveTo(-w / 2 + r, -h / 2);
-    s.lineTo(w / 2 - r, -h / 2);
-    s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
-    s.lineTo(w / 2, h / 2 - r);
-    s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
-    s.lineTo(-w / 2 + r, h / 2);
-    s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
-    s.lineTo(-w / 2, -h / 2 + r);
-    s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
-    const bevel = Math.min(0.025, d / 4, w / 8, h / 8);
-    const geometry = new ExtrudeGeometry(s, {
-      depth: d - 2 * bevel,
-      bevelEnabled: true,
-      bevelSegments: 2,
-      steps: 1,
-      bevelSize: bevel,
-      bevelThickness: bevel,
-      curveSegments: 3,
-    });
-    geometry.translate(0, 0, -d / 2 + bevel);
-    geometry.computeVertexNormals();
-    boxCache.set(key, geometry);
-    return geometry;
-  }
-
   function mesh(parent, geometry, material, x = 0, y = 0, z = 0) {
     const item = new Mesh(geometry, material);
     item.position.set(x, y, z);
@@ -114,290 +76,24 @@ export function buildInspection() {
     return item;
   }
 
-  function box(parent, w, h, d, material, x, y, z, bevel = true) {
-    return mesh(
-      parent,
-      bevel ? roundedBox(w, h, d) : new BoxGeometry(w, h, d),
-      material,
-      x,
-      y,
-      z,
-    );
+  function box(parent, w, h, d, material, x, y, z) {
+    return mesh(parent, new BoxGeometry(w, h, d), material, x, y, z);
   }
 
-  function cylinder(
-    parent,
-    radius,
-    height,
-    material,
-    x = 0,
-    y = 0,
-    z = 0,
-    count = 40,
-  ) {
-    return mesh(
-      parent,
-      new CylinderGeometry(radius, radius, height, count, 1),
-      material,
-      x,
-      y,
-      z,
-    );
-  }
-
-  function horizontalRing(parent, radius, tube, material, y) {
-    const ring = mesh(
-      parent,
-      new TorusGeometry(radius, tube, 8, 64),
-      material,
-      0,
-      y,
-      0,
-    );
-    ring.rotation.x = Math.PI / 2;
-    return ring;
-  }
-
-  function hinge(parent, radius = 0.58, depth = 0.98) {
-    const motor = cylinder(parent, radius, depth, metal);
-    motor.rotation.x = Math.PI / 2;
-    for (const sign of [-1, 1]) {
-      const cap = cylinder(
-        parent,
-        radius * 0.82,
-        0.07,
-        armor,
-        0,
-        0,
-        sign * depth * 0.54,
-      );
-      cap.rotation.x = Math.PI / 2;
-    }
-    mesh(
-      parent,
-      new TorusGeometry(radius * 0.72, 0.027, 8, 48),
-      edges,
-      0,
-      0,
-      depth * 0.59,
-    );
-    for (let i = 0; i < 8; i++) {
-      const angle = ((i + 0.5) * Math.PI) / 4;
-      const screw = cylinder(
-        parent,
-        radius * 0.045,
-        0.036,
-        rubber,
-        Math.cos(angle) * radius * 0.87,
-        Math.sin(angle) * radius * 0.87,
-        depth * 0.59,
-        6,
-      );
-      screw.rotation.x = Math.PI / 2;
-    }
-    const shaft = cylinder(
-      parent,
-      radius * 0.26,
-      0.045,
-      metal,
-      0,
-      0,
-      depth * 0.63,
-      32,
-    );
-    shaft.rotation.x = Math.PI / 2;
-    const glow = mesh(
-      parent,
-      new TorusGeometry(radius * 0.6, 0.012, 6, 36, Math.PI * 0.32),
-      cyan,
-      0,
-      0,
-      depth * 0.645,
-    );
-    glow.rotation.z = -0.6;
-  }
-
-  // A layered machined plinth: broad enough to ground the arm without hiding its silhouette.
-  cylinder(root, 3.05, 0.22, rubber, 0, 0.02, 0, 64);
-  cylinder(root, 2.86, 0.38, metal, 0, 0.29, 0, 64);
-  cylinder(root, 2.58, 0.18, armor, 0, 0.57, 0, 64);
-  horizontalRing(root, 2.86, 0.036, cyan, 0.36);
-  horizontalRing(root, 2.32, 0.025, edges, 0.675);
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4;
-    cylinder(
-      root,
-      0.065,
-      0.055,
-      edges,
-      Math.cos(a) * 2.35,
-      0.69,
-      Math.sin(a) * 2.35,
-      6,
-    );
-  }
-  for (const x of [-1.98, 1.98]) {
-    box(root, 0.45, 0.075, 0.11, amber, x, 0.39, 2.04, false);
-  }
-  cylinder(root, 1.15, 0.12, edges, 0, 0.77, 0);
-  cylinder(root, 1.02, 0.92, metal, 0, 1.25, 0);
-  horizontalRing(root, 1.025, 0.031, cyan, 1.56);
-  horizontalRing(root, 1.027, 0.017, edges, 1.05);
-  horizontalRing(root, 1.027, 0.022, rubber, 1.15);
-  horizontalRing(root, 1.027, 0.015, edges, 1.26);
-  cylinder(root, 0.86, 0.16, armor, 0, 1.8, 0);
-
-  const yaw = new Group();
-  yaw.position.y = 1.95;
-  root.add(yaw);
-  const shoulder = new Group();
-  shoulder.rotation.z = -0.115;
-  yaw.add(shoulder);
-  hinge(shoulder, 0.67, 1.12);
-  const upperLength = 4.0;
-  box(shoulder, 1.08, 3.4, 0.97, armor, 0, upperLength / 2, 0);
-  box(shoulder, 0.83, 2.8, 0.085, metal, 0, upperLength / 2, 0.535);
-  box(shoulder, 0.045, 0.84, 0.035, cyan, -0.34, 2.2, 0.599, false);
-  box(shoulder, 0.08, 0.24, 0.04, amber, 0.23, 2.13, 0.599, false);
-  box(shoulder, 0.21, 2.15, 0.13, rubber, 0.62, 1.68, -0.28);
-
-  const elbow = new Group();
-  elbow.position.y = upperLength;
-  elbow.rotation.z = 2.0;
-  shoulder.add(elbow);
-  hinge(elbow, 0.56, 1.02);
-  const foreLength = 5.9;
-  box(elbow, 0.93, 5.32, 0.87, armor, 0, foreLength / 2, 0);
-  box(elbow, 0.7, 4.62, 0.07, metal, 0, foreLength / 2, 0.48);
-  box(elbow, 0.048, 2.12, 0.035, cyan, 0.27, 2.9, 0.535, false);
-  box(elbow, 0.075, 0.26, 0.035, amber, -0.2, 4.79, 0.535, false);
-  for (const y of [1.04, 1.29, 4.02, 4.18]) {
-    box(elbow, 1.005, 0.11, 0.96, metal, 0, y, 0);
-    box(elbow, 0.975, 0.1, 0.055, armor, 0, y, 0.498);
-    for (const s of [-1, 1]) {
-      const stud = cylinder(elbow, 0.033, 0.04, rubber, s * 0.36, y, 0.546, 6);
-      stud.rotation.x = Math.PI / 2;
-    }
-  }
-  for (const side of [-1, 1]) {
-    box(elbow, 0.145, 2.42, 0.54, metal, side * 0.492, 2.66, 0.04);
-    for (let i = 0; i < 5; i++)
-      box(
-        elbow,
-        0.18,
-        0.039,
-        0.25,
-        rubber,
-        side * 0.5,
-        1.75 + i * 0.12,
-        0.2,
-        false,
-      );
-  }
-  for (const side of [-1, 1]) {
-    for (const y of [0.71, 5.13]) {
-      const bolt = cylinder(
-        elbow,
-        0.047,
-        0.04,
-        edges,
-        side * 0.32,
-        y,
-        0.555,
-        6,
-      );
-      bolt.rotation.x = Math.PI / 2;
-    }
-  }
-
-  // Two exposed cable runs follow the forearm; they are geometry, never a texture.
-  for (const z of [-0.3, 0.3]) {
-    const points = [
-      new Vector3(0.47, 0.08, z),
-      new Vector3(0.73, 0.72, z),
-      new Vector3(0.72, 5.03, z),
-      new Vector3(0.36, 5.74, z),
-    ];
-    mesh(
-      elbow,
-      new TubeGeometry(new CatmullRomCurve3(points), 24, 0.05, 6, false),
-      rubber,
-    );
-  }
-
-  const wrist = new Group();
-  wrist.position.y = foreLength;
-  wrist.rotation.z = 1.25;
-  wrist.name = "inspection_wrist";
-  elbow.add(wrist);
-  hinge(wrist, 0.38, 0.78);
-  box(wrist, 0.48, 0.68, 0.51, metal, 0, 0.49, 0);
-  box(wrist, 0.045, 0.25, 0.03, cyan, 0.16, 0.5, 0.29, false);
-
-  // The shared hand extends along -Y, whereas the socket points along +Y.
-  // Turn it about Z to keep the dorsal plates facing the starting camera.
-  const { root: hand, pose: poseHand } = createHand();
-  hand.name = "inspection_hand";
-  hand.position.y = 0.9;
-  hand.rotation.set(0.31, -0.34, Math.PI - 0.22);
-  hand.scale.setScalar(0.0082);
-  wrist.add(hand);
-
-  for (const side of [-1, 1]) {
-    for (let n = 0; n < 4; n++)
-      box(
-        shoulder,
-        0.19,
-        0.055,
-        0.035,
-        rubber,
-        side * 0.25,
-        0.77 + n * 0.13,
-        0.595,
-        false,
-      );
-    for (const y of [0.72, 2.69]) {
-      const bolt = cylinder(
-        shoulder,
-        0.05,
-        0.035,
-        edges,
-        side * 0.34,
-        y,
-        0.603,
-        6,
-      );
-      bolt.rotation.x = Math.PI / 2;
-    }
-    const hoseCurve = new CatmullRomCurve3([
-      new Vector3(side * 0.65, 0.1, -0.4),
-      new Vector3(side * 0.83, 1.25, -0.5),
-      new Vector3(side * 0.7, 3.1, -0.4),
-      new Vector3(side * 0.35, 4.15, -0.22),
-    ]);
-    mesh(shoulder, new TubeGeometry(hoseCurve, 42, 0.065, 8, false), rubber);
-  }
-  for (let n = 0; n < 3; n++) {
-    const y = 0.42 + n * 0.1;
-    box(wrist, 0.57, 0.04, 0.61, rubber, 0, y, 0, false);
-  }
-  for (let n = 0; n < 16; n++) {
-    const a = (n * Math.PI) / 8;
-    const block = box(
-      root,
-      0.48,
-      0.15,
-      0.21,
-      metal,
-      Math.cos(a) * 2.77,
-      0.45,
-      Math.sin(a) * 2.77,
-    );
-    block.rotation.y = -a;
-  }
-  for (const side of [-1, 1]) {
-    for (const z of [-1.62, 1.62])
-      box(root, 0.46, 0.37, 0.41, metal, side * 1.62, 0.85, z);
+  // Raise the complete metre-scale assembly onto the lab's display mount.
+  const pedestal = new Group();
+  root.add(pedestal, robot.frame);
+  robot.frame.scale.setScalar(10);
+  robot.frame.position.y = 0.51;
+  for (const [radius, y, h, surface] of [
+    [1.22, -0.005, 0.25, rubber],
+    [1.19, 0.135, 0.03, cyan],
+    [1.19, 0.22, 0.14, metal],
+    [1.12, 0.315, 0.05, armor],
+    [0.82, 0.415, 0.15, metal],
+    [0.76, 0.5, 0.02, edges],
+  ]) {
+    mesh(pedestal, new CylinderGeometry(radius, radius, h, 80), surface, 0, y);
   }
 
   const floor = mesh(
@@ -419,36 +115,37 @@ export function buildInspection() {
   const environment = new Group();
   scene.add(environment);
   for (const x of [-5, 2, 9, 16]) {
-    box(environment, 0.29, 10.2, 0.48, rubber, x, 5, -8.7, false);
-    box(environment, 3.2, 0.045, 0.065, cyan, x + 1.65, 8.8, -8.4, false);
-    box(environment, 0.3, 0.12, 0.065, amber, x + 0.33, 3.3, -8.35, false);
+    box(environment, 0.29, 10.2, 0.48, rubber, x, 5, -8.7);
+    box(environment, 3.2, 0.045, 0.065, cyan, x + 1.65, 8.8, -8.4);
+    box(environment, 0.3, 0.12, 0.065, amber, x + 0.33, 3.3, -8.35);
   }
   for (const z of [-5.8, -2.1, 1.6]) {
-    box(environment, 7, 0.025, 0.038, cyan, 10, -0.08, z, false);
+    box(environment, 7, 0.025, 0.038, cyan, 10, -0.08, z);
   }
   box(environment, 2.6, 0.9, 2.3, metal, 10, 0.35, -2.5);
-  box(environment, 2.2, 0.06, 0.06, amber, 10, 0.74, -1.3, false);
+  box(environment, 2.2, 0.06, 0.06, amber, 10, 0.74, -1.3);
 
   scene.add(new AmbientLight(0x6b8796, 0.23));
   scene.add(new HemisphereLight(0x779cbe, 0x071119, 0.72));
-  const key = new DirectionalLight(0xd6e7f3, 3.1);
+  const key = new DirectionalLight(0xfff4e6, 2.65);
   key.position.set(-2, 10, 7);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
-  key.shadow.camera.left = -11;
-  key.shadow.camera.right = 11;
-  key.shadow.camera.top = 12;
-  key.shadow.camera.bottom = -8;
-  key.shadow.bias = -0.001;
-  key.shadow.normalBias = 0.025;
+  key.shadow.camera.left = -6;
+  key.shadow.camera.right = 6;
+  key.shadow.camera.top = 8;
+  key.shadow.camera.bottom = -4;
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.bias = -0.00015;
+  key.shadow.normalBias = 0.008;
   scene.add(key);
   const rim = new DirectionalLight(0x20d1ef, 2.6);
   rim.position.set(-7, 5, -8);
   scene.add(rim);
-  const cyanLight = new PointLight(0x12d6f1, 58, 22, 1.5);
+  const cyanLight = new PointLight(0x12d6f1, 16, 22, 1.5);
   cyanLight.position.set(-3, 4, 5);
   scene.add(cyanLight);
-  const amberLight = new PointLight(0xff852f, 55, 25, 1.6);
+  const amberLight = new PointLight(0xff852f, 32, 25, 1.6);
   amberLight.position.set(9, 5, -5);
   scene.add(amberLight);
 
@@ -478,75 +175,73 @@ export function buildInspection() {
   );
   scene.add(dust);
 
-  function update(t, grip01 = 0) {
-    const grip = MathUtils.clamp(Number(grip01) || 0, 0, 1);
-    const flex = grip * grip * (3 - 2 * grip);
-    yaw.rotation.y = -0.12 + Math.sin(t * 0.16) * 0.013;
-    shoulder.rotation.z = -0.115 + Math.sin(t * 0.19) * 0.008;
-    elbow.rotation.z = 2.0 + Math.sin(t * 0.2 + 0.6) * 0.008;
-    wrist.rotation.z = 1.25 + Math.sin(t * 0.19 + 1.3) * 0.01;
-    poseHand(MathUtils.lerp(-1, 1, flex), 0);
-    dust.rotation.y = Math.sin(t * 0.04) * 0.07;
-    cyanLight.intensity = 58 + Math.sin(t * 0.8) * 3;
+  const angles = [...poseAngles.Open];
+  function pose(grip) {
+    setGripAngles(angles, grip);
+    robot.hand.setPose(angles);
   }
-  update(0, 0);
 
-  // Fit this close inspection view to a 1.2-aspect viewport, leaving room around fingertips.
-  scene.updateMatrixWorld(true);
-  const bound = new Box3().setFromObject(root);
-  bound.getCenter(focus);
-  focus.y += 0.12;
-  const direction = new Vector3(-0.13, 0.085, 1).normalize();
-  const corner = new Vector3();
-  let distance = 18;
-  for (let step = 0; step < 8; step++) {
-    camera.position.copy(focus).addScaledVector(direction, distance);
-    camera.lookAt(focus);
-    camera.updateMatrixWorld(true);
-    camera.updateProjectionMatrix();
-    let minX = Infinity,
-      maxX = -Infinity,
-      minY = Infinity,
-      maxY = -Infinity;
-    root.traverse((item) => {
-      if (!item.isMesh) return;
-      if (!item.geometry.boundingBox) item.geometry.computeBoundingBox();
-      const b = item.geometry.boundingBox;
-      for (const x of [b.min.x, b.max.x])
-        for (const y of [b.min.y, b.max.y])
-          for (const z of [b.min.z, b.max.z]) {
-            const point = corner
-              .set(x, y, z)
-              .applyMatrix4(item.matrixWorld)
-              .project(camera);
-            minX = Math.min(minX, point.x);
-            maxX = Math.max(maxX, point.x);
-            minY = Math.min(minY, point.y);
-            maxY = Math.max(maxY, point.y);
-          }
-    });
-    const scale = Math.max((maxX - minX) / 1.7, (maxY - minY) / 1.7);
-    const centerX = (maxX + minX) / 2;
-    const centerY = (maxY + minY) / 2;
-    const halfHeight = distance * Math.tan(MathUtils.degToRad(camera.fov / 2));
-    focus.addScaledVector(
-      new Vector3(1, 0, 0).applyQuaternion(camera.quaternion),
-      centerX * halfHeight * camera.aspect,
-    );
-    focus.addScaledVector(
-      new Vector3(0, 1, 0).applyQuaternion(camera.quaternion),
-      centerY * halfHeight,
-    );
-    if (
-      Math.abs(scale - 1) < 0.003 &&
-      Math.abs(centerX) + Math.abs(centerY) < 0.006
-    )
-      break;
-    distance *= scale;
+  // Frame the whole gesture so the camera stays still as the grip changes.
+  const points = [];
+  const focus = new Vector3();
+  let measured;
+  function measure() {
+    points.length = 0;
+    for (const grip of [0, 0.5, 1]) {
+      pose(grip);
+      root.updateMatrixWorld(true);
+      root.traverse((item) => {
+        if (!item.isMesh) return;
+        if (!item.geometry.boundingBox) item.geometry.computeBoundingBox();
+        const { min, max } = item.geometry.boundingBox;
+        for (const x of [min.x, max.x])
+          for (const y of [min.y, max.y])
+            for (const z of [min.z, max.z])
+              points.push(new Vector3(x, y, z).applyMatrix4(item.matrixWorld));
+      });
+    }
+    new Box3().setFromPoints(points).getCenter(focus);
+    for (const point of points) point.sub(focus);
+    measured = robot.degrees.slice();
   }
-  camera.position.copy(focus).addScaledVector(direction, distance);
-  camera.lookAt(focus);
-  camera.updateMatrixWorld(true);
+  const local = new Vector3();
+  const inverse = camera.quaternion.clone();
+  let lastTheta, lastPhi, lastAspect;
+  function frameCamera({ theta, phi }) {
+    if (theta === lastTheta && phi === lastPhi && lastAspect === camera.aspect)
+      return;
+    // Re-fit a new reach only when the user orbits or resizes. The
+    // camera remains locked while they drag the arm or change the grip.
+    if (!measured || measured.some((v, i) => v !== robot.degrees[i])) measure();
+    lastTheta = theta;
+    lastPhi = phi;
+    lastAspect = camera.aspect;
+    camera.rotation.set(phi - Math.PI / 2, theta, 0, "YXZ");
+    inverse.copy(camera.quaternion).invert();
+    const slope = Math.tan(MathUtils.degToRad(camera.fov / 2)) * 0.86;
+    let radius = 0;
+    for (const point of points) {
+      local.copy(point).applyQuaternion(inverse);
+      const extent = Math.max(
+        Math.abs(local.x) / camera.aspect,
+        Math.abs(local.y),
+      );
+      radius = Math.max(radius, local.z + extent / slope);
+    }
+    camera.position.setFromSphericalCoords(radius, phi, theta).add(focus);
+    // Keep the lab rails behind the arm at every viewing angle.
+    environment.rotation.y = theta;
+    scene.fog.near = radius + 5;
+    scene.fog.far = radius + 15;
+  }
+
+  function update(t, grip01, orbit) {
+    const grip = MathUtils.smoothstep(grip01, 0, 1);
+    frameCamera(orbit);
+    pose(grip);
+    dust.rotation.y = Math.sin(t * 0.04) * 0.07;
+    cyanLight.intensity = 16 + Math.sin(t * 0.8) * 1.5;
+  }
 
   function dispose() {
     const geometries = new Set();
@@ -564,5 +259,14 @@ export function buildInspection() {
     materials.forEach((m) => m.dispose());
   }
 
-  return { scene, camera, focus, update, dispose };
+  return {
+    scene,
+    camera,
+    update,
+    dispose,
+    robot,
+    resetView() {
+      lastTheta = undefined;
+    },
+  };
 }

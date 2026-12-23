@@ -8,6 +8,9 @@ export default function XHandViewer() {
     scene = useRef(null),
     drag = useRef(null);
   const [side, setSide] = useState("right");
+  const [requestedSide, requestSide] = useState("right");
+  const [swapFailed, setSwapFailed] = useState(false);
+  const [closeUp, setCloseUp] = useState(false);
   const [pose, setPose] = useState("Open");
   const [playing, setPlaying] = useState(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -15,6 +18,9 @@ export default function XHandViewer() {
   const [status, setStatus] = useState("loading");
   const ready = status === "ready";
   const fail = status === "failed";
+  const instructions = closeUp
+    ? "Drag to rotate the hand view."
+    : "Drag the arm to move it. Drag the background to rotate.";
 
   useEffect(() => {
     const abort = new AbortController();
@@ -27,12 +33,18 @@ export default function XHandViewer() {
       }
     };
     async function start() {
-      const { mountXHand, loadHand } = await import("./xhand.js");
+      const [{ mountArmViewer }, { loadArm }, { loadHand }] = await Promise.all(
+        [import("./armViewer.js"), import("./xarm.js"), import("./xhand.js")],
+      );
       if (signal.aborted) return;
-      const data = await loadHand(side, signal);
+      const [armData, data] = await Promise.all([
+        loadArm(signal),
+        loadHand("right", signal),
+      ]);
       if (signal.aborted) return;
-      scene.current = mountXHand(
+      scene.current = mountArmViewer(
         canvas.current,
+        armData,
         data,
         "Open",
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -48,8 +60,30 @@ export default function XHandViewer() {
       scene.current = null;
       drag.current = null;
     };
-  }, [side]);
+  }, []);
 
+  useEffect(() => {
+    if (!ready || side === requestedSide) return;
+    const abort = new AbortController();
+    async function swap() {
+      const { loadHand } = await import("./xhand.js");
+      const model = await loadHand(requestedSide, abort.signal);
+      if (abort.signal.aborted || !scene.current) return;
+      scene.current.swapHand(model);
+      setSide(requestedSide);
+    }
+    swap().catch(() => {
+      if (!abort.signal.aborted) {
+        setSwapFailed(true);
+        requestSide(side);
+      }
+    });
+    return () => abort.abort();
+  }, [ready, requestedSide, side]);
+
+  useEffect(() => {
+    if (ready) scene.current?.focusHand(closeUp);
+  }, [ready, closeUp]);
   function choose(name) {
     scene.current?.choose(name);
     setPose(name);
@@ -70,30 +104,55 @@ export default function XHandViewer() {
     event.preventDefault();
     turn(...keys[event.key]);
   }
-  function changeSide(next) {
-    if (next === side) return;
-    setStatus("loading");
-    setPose("Open");
-    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    setSide(next);
-  }
   return (
     <section
       className="xhand-viewer"
       style={{ "--lab-room": "url(" + room + ")" }}
-      aria-label="Interactive RobotEra XHAND 1"
+      aria-label="Interactive xArm 7 with RobotEra XHAND 1"
     >
       <div className="xhand-meta">
         <span>
-          XHAND 1 <span>· 12 DoF</span>
+          xArm 7 <span>+</span> XHAND 1
         </span>
-        <div role="group" aria-label="Hand side" hidden={fail}>
+        <button
+          type="button"
+          className="xhand-reset"
+          aria-label="Reset arm and view"
+          title="Reset arm and view"
+          hidden={!ready}
+          onClick={() => {
+            scene.current?.reset();
+            setCloseUp(false);
+          }}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            aria-hidden="true"
+          >
+            <path d="M2 2v5h5M2 7a6 6 0 1 1 1 4.5" />
+          </svg>
+        </button>
+        <div
+          role="group"
+          aria-label="Hand side"
+          aria-busy={requestedSide !== side}
+          hidden={fail}
+        >
           {["left", "right"].map((name) => (
             <button
               type="button"
               key={name}
               aria-pressed={side === name}
-              onClick={() => changeSide(name)}
+              disabled={!ready}
+              onClick={() => {
+                setSwapFailed(false);
+                requestSide(name);
+              }}
             >
               {name === "right" ? "Right" : "Left"}
             </button>
@@ -101,40 +160,71 @@ export default function XHandViewer() {
         </div>
       </div>
       <div className="xhand-stage">
+        {swapFailed && (
+          <p className="xhand-error" role="status">
+            Hand unavailable. Select a side to retry.
+          </p>
+        )}
         {!ready && (
-          <img src={still} alt="RobotEra XHAND 1 with fingers extended" />
+          <img src={still} alt="xArm 7 with an XHAND 1 mounted on its wrist" />
         )}
         <canvas
           ref={canvas}
-          key={side}
           aria-hidden={!ready}
-          aria-label={side + " XHAND 1. Drag or use arrow keys to rotate."}
+          aria-label={
+            "xArm 7 with " +
+            side +
+            " XHAND 1. " +
+            instructions +
+            " Use arrow keys to rotate."
+          }
           tabIndex={ready ? 0 : -1}
           role="img"
+          title={instructions}
           onKeyDown={key}
           onPointerDown={(event) => {
-            if (!ready || event.button !== 0 || !event.isPrimary) return;
-            drag.current = [event.pointerId, event.clientX, event.clientY];
+            if (
+              !ready ||
+              drag.current ||
+              event.button !== 0 ||
+              !event.isPrimary
+            )
+              return;
+            setPlaying(false);
+            drag.current = {
+              id: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+              arm: scene.current?.startDrag(event),
+            };
             event.currentTarget.setPointerCapture(event.pointerId);
-            turn(0, 0);
           }}
           onPointerMove={(event) => {
             const start = drag.current;
-            if (!start || start[0] !== event.pointerId) return;
+            if (!start || start.id !== event.pointerId) return;
+            if (start.arm) {
+              scene.current?.moveDrag(event);
+              return;
+            }
             const scale = 5 / event.currentTarget.clientWidth;
             turn(
-              (start[1] - event.clientX) * scale,
-              (event.clientY - start[2]) * scale * 0.57,
+              (start.x - event.clientX) * scale,
+              (event.clientY - start.y) * scale * 0.57,
             );
-            drag.current = [event.pointerId, event.clientX, event.clientY];
+            start.x = event.clientX;
+            start.y = event.clientY;
           }}
-          onLostPointerCapture={() => {
+          onLostPointerCapture={(event) => {
+            if (drag.current?.id !== event.pointerId) return;
+            scene.current?.endDrag();
             drag.current = null;
           }}
         />
         {!ready && (
           <span className="sr-only" role="status">
-            {fail ? "Showing a static hand preview" : "Loading XHAND 1…"}
+            {fail
+              ? "Showing a static robot preview"
+              : "Loading xArm and XHAND 1…"}
           </span>
         )}
       </div>
@@ -169,7 +259,30 @@ export default function XHandViewer() {
             {name}
           </button>
         ))}
-        <span aria-hidden="true">↔ Drag to rotate</span>
+        <button
+          type="button"
+          className="xhand-focus"
+          onClick={() => setCloseUp(!closeUp)}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            aria-hidden="true"
+          >
+            <path
+              d={
+                closeUp
+                  ? "M2 6h4V2m4 0v4h4M2 10h4v4m4 0v-4h4"
+                  : "M2 6V2h4m4 0h4v4M2 10v4h4m4 0h4v-4"
+              }
+            />
+          </svg>
+          {closeUp ? "Full arm" : "Hand view"}
+        </button>
       </div>
     </section>
   );

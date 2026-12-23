@@ -69,11 +69,8 @@ function Home() {
 
     // The inert Projects iframe only needs the exact resting pose, not another GPU context.
     if (window.parent === window) {
-      Promise.all([
-        import("../robotics/trackArm"),
-        import("../assets/lab/arm.jpg"),
-      ])
-        .then(([{ trackArm }, { default: arm }]) => {
+      import("../robotics/trackArm")
+        .then(({ trackArm }) => {
           if (disposed) return;
           cleanup = trackArm({
             stage: scope,
@@ -82,7 +79,6 @@ function Home() {
             pin: pin.current,
             controls,
             onStation: setStation,
-            sourceUrl: arm,
             roomUrl: room,
           });
         })
@@ -245,11 +241,11 @@ function Home() {
                 ref={pin}
                 type="button"
                 className="lab-pin"
-                aria-label="Robotic Manipulation · Explore the 3D model"
+                aria-label="xArm 7 + XHAND 1 · Explore the 3D model"
                 onClick={() => select(0)}
               >
                 <span className="lab-leader" aria-hidden="true" />
-                <span className="lab-tag">Robotic Manipulation</span>
+                <span className="lab-tag">xArm 7 + XHAND 1</span>
               </button>
             </div>
           ) : (
@@ -368,7 +364,7 @@ function Home() {
                     .join(" / ")
                 ) : (
                   <>
-                    <span className="drag-prompt">Drag to rotate</span>
+                    <span className="drag-prompt">Drag arm · Hold to grip</span>
                     <span className="tap-prompt">Explore projects</span>
                   </>
                 )}

@@ -595,11 +595,13 @@
 }
 @container robot (min-width:681px) and (max-width:920px) {
   #cx-arm-lab .lab-pin {
-    left: 59.5%;
+    left: 61.4%;
     font-size: max(10px, 1.21cqw);
   }
   #cx-arm-lab .lab-tag {
     padding-left: 3px;
+    white-space: normal;
+    max-width: 10ch;
     background: #0912185e;
   }
   #cx-arm-lab .lab-dash {
@@ -763,14 +765,16 @@
     aspect-ratio: 1.25;
   }
 }
-@container robot (max-width:370px) {
+@container robot (max-width:465px) {
   #cx-arm-lab .lab-grip .lab-drag {
     font-size: 0;
   }
   #cx-arm-lab .lab-grip .lab-drag::after {
-    content: "Rotate";
+    content: "Drag arm";
     font-size: 11px;
   }
+}
+@container robot (max-width:370px) {
   #cx-arm-lab .lab-stage[data-screen="work"] .lab-foot {
     justify-self: end;
     margin-right: 4cqw;
@@ -883,6 +887,25 @@
   }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-content {
     padding-top: max(0px, (100svh - 159cqw) * 0.46);
+  }
+}
+
+/* Keep the seven controls and the wrist visible together in narrow panes. */
+@media (min-width: 480px) and (max-width: 680px) {
+  #cx-arm-lab .lab-stage[data-screen="home"] {
+    --arm-space: clamp(51cqw, 100svh - 465px, 72cqw);
+  }
+  #cx-arm-lab .lab-stage[data-screen="home"] .lab-opening {
+    padding-top: var(--arm-space);
+  }
+  #cx-arm-lab .lab-stage[data-screen="home"] .lab-plate {
+    height: min(85cqw, var(--arm-space) * 1.23);
+  }
+  #cx-arm-lab .lab-stage[data-screen="home"] .lab-pin {
+    top: calc(var(--arm-space) * 0.69);
+  }
+  #cx-arm-lab .lab-stage[data-screen="home"] .lab-touch {
+    height: calc(var(--arm-space) * 0.75);
   }
 }
 
@@ -1001,20 +1024,21 @@
   top: 50%;
   transform: translateY(-50%);
   left: 4.56cqw;
-  width: min(33cqw, 540px);
+  width: min(30.5cqw, 540px);
   pointer-events: auto;
   color: #d9e6ec;
   font-size: clamp(12px, 1.15cqw, 20px);
+  font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 6px black;
 }
 #cx-arm-lab .lab-selectors {
   display: flex;
   border-bottom: 1px solid #a4d1e955;
   gap: 1.45em;
-  margin-bottom: 0.55em;
+  margin-bottom: 0.4em;
 }
 #cx-arm-lab .lab-controls button {
-  min-height: max(38px, 3.3cqw);
+  min-height: max(34px, 3.3cqw);
 }
 #cx-arm-lab .lab-selectors button[aria-pressed="true"] {
   color: var(--signal);
@@ -1025,18 +1049,33 @@
 }
 #cx-arm-lab .lab-controls label {
   display: grid;
-  grid-template-columns: 5.2em 1fr 3em;
+  grid-template-columns: 13ch minmax(0, 1fr) 5ch;
   align-items: center;
-  gap: 0.6em;
-  min-height: clamp(34px, 4.3cqw, 72px);
+  column-gap: 0.65em;
+  min-height: clamp(24px, 3.5cqw, 64px);
+  cursor: pointer;
 }
-#cx-arm-lab .lab-controls label span {
+#cx-arm-lab .lab-control-name {
+  white-space: nowrap;
+}
+#cx-arm-lab .lab-control-name small {
+  color: #8ca7b4;
+  font-size: 0.92em;
+}
+#cx-arm-lab .lab-controls label:focus-within .lab-control-name small {
+  color: var(--signal);
+}
+#cx-arm-lab .lab-readout {
   text-align: right;
   color: var(--signal);
 }
+#cx-arm-lab .lab-controls [data-limited] .lab-readout,
+#cx-arm-lab .lab-controls-footer [role="status"] {
+  color: #ffbd7b;
+}
 #cx-arm-lab .lab-controls input {
   width: 100%;
-  height: 2.6em;
+  height: clamp(24px, 3.5cqw, 64px);
   margin: 0;
   background: linear-gradient(
       to right,
@@ -1069,10 +1108,16 @@
 #cx-arm-lab .lab-controls button:hover {
   color: var(--signal);
 }
+#cx-arm-lab .lab-controls-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #a4d1e933;
+  margin-top: 0.3em;
+  font-size: 0.92em;
+}
 #cx-arm-lab .lab-controls .lab-reset {
   color: var(--smoke);
-  margin-top: 0.3em;
-  font-size: 0.93em;
 }
 @container robot (max-width:680px) {
   #cx-arm-lab .lab-actions {
@@ -1085,11 +1130,26 @@
     inset: auto;
     transform: none;
     width: 100%;
-    font-size: 14px;
+    font-size: clamp(12px, 3.4cqw, 15px);
   }
-  #cx-arm-lab .lab-controls label,
   #cx-arm-lab .lab-controls button {
     min-height: 44px;
+  }
+  #cx-arm-lab .lab-sliders {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 5cqw;
+    row-gap: 0.4em;
+  }
+  #cx-arm-lab .lab-controls label {
+    grid-template-columns: 1fr auto;
+    column-gap: 0;
+    min-height: 44px;
+  }
+  #cx-arm-lab .lab-controls input {
+    grid-area: 2 / 1 / 3 / -1;
+    height: 28px;
+    touch-action: pan-y;
   }
 }
 @container robot (max-width:365px) {
