@@ -6,6 +6,7 @@ import {
   react,
 } from "../assets/icons";
 import zeroNetSignIn from "../assets/projects/zeronet-preview.svg";
+import jobWinPreview from "../assets/projects/jobwin-preview.svg";
 import crownPreview from "../assets/projects/crown-preview.svg";
 import portfolioPreview from "../assets/lab/rest.webp";
 
@@ -101,6 +102,7 @@ export const socialLinks = [
 ];
 
 const zeroNetSite = "https://zeronet.vercel.app/";
+const jobWinSite = "https://www.jobwinglobal.com/";
 const crownSite = "https://crownclothings.com/";
 
 export const projects = [
@@ -123,6 +125,24 @@ export const projects = [
       },
     ],
     links: [],
+  },
+  {
+    name: "JobWin",
+    status: "Bilingual career platform",
+    description:
+      "I built JobWin to help people find jobs worldwide, tailor their resumes and practise interviews in English and Chinese.",
+    contribution:
+      "The interview trainer pairs role-specific questions with spoken sample answers. Candidates can listen to both sides of the conversation and rehearse their own responses.",
+    technologies: "JavaScript, Python, Netlify Functions, Netlify Blobs",
+    preview: {
+      // JobWin blocks framing, so use a linked screenshot of its English homepage.
+      siteUrl: jobWinSite,
+      source: jobWinPreview,
+      alt: "JobWin’s English homepage with interview practice for global and Chinese companies",
+      width: 1512,
+      height: 861,
+    },
+    links: [{ label: "Live site", url: jobWinSite }],
   },
   {
     name: "ZeroNet",
