@@ -3,23 +3,11 @@ import {
   ACESFilmicToneMapping,
   MathUtils,
   PCFSoftShadowMap,
-  PMREMGenerator,
   Spherical,
   WebGLRenderer,
 } from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { roomLighting } from "./roomLighting";
 import { buildInspection } from "./inspectionRig";
-
-function roomLighting(renderer) {
-  const room = new RoomEnvironment(renderer);
-  const generator = new PMREMGenerator(renderer);
-  try {
-    return generator.fromScene(room, 0.04);
-  } finally {
-    generator.dispose();
-    room.dispose();
-  }
-}
 
 export default function Inspection() {
   const viewer = useRef(null);
@@ -81,7 +69,11 @@ export default function Inspection() {
       previous = now;
       orbit.theta += (initial.theta + angle - orbit.theta) * ease;
       orbit.phi += (initial.phi + tilt - orbit.phi) * ease;
-      orbit.radius = initial.radius * (1 + 0.045 * (1 - Math.cos(angle)));
+      // The extended fingers sweep toward the near edge in overhead views.
+      const turn = orbit.theta - initial.theta;
+      const elevation = Math.abs(orbit.phi - initial.phi);
+      orbit.radius =
+        initial.radius * (1 + 0.045 * (1 - Math.cos(turn)) + 0.34 * elevation);
       camera.position.setFromSpherical(orbit).add(focus);
       camera.lookAt(focus);
       fingers += (target - fingers) * ease;
@@ -122,7 +114,7 @@ export default function Inspection() {
       canvas.setAttribute("role", "img");
       canvas.setAttribute(
         "aria-label",
-        "3D model of a robotic arm and articulated hand",
+        "3D model of a robotic arm with a five-fingered hand",
       );
       canvas.addEventListener("webglcontextlost", fail);
       area.append(canvas);

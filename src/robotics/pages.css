@@ -441,24 +441,12 @@
 }
 #cx-pages .research {
   position: relative;
+  display: grid;
+  grid-template-columns: 48% 48%;
+  justify-content: space-between;
 }
 #cx-pages .research .project-copy {
-  max-width: 48%;
   padding: clamp(48px, 4.25cqw, 80px) 0;
-}
-#cx-pages .research::before {
-  content: "";
-  z-index: -1;
-  position: absolute;
-  right: calc(0px - var(--pad));
-  top: -12cqw;
-  width: min(87cqw, 1450px);
-  aspect-ratio: 1672/941;
-  background: var(--scene-image) center/cover;
-  mask-image:
-    linear-gradient(90deg, transparent 20%, #0002 38%, black 49%),
-    linear-gradient(transparent, black 9%, black 66%, transparent 83%);
-  mask-composite: intersect;
 }
 #cx-pages .work-status {
   font: 400 clamp(12px, 1.05cqw, 17px) / 1.5 var(--mono);
@@ -493,6 +481,7 @@
   margin-top: 1.32em;
 }
 #cx-pages .research dl {
+  grid-column: 1/-1;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6cqw;
@@ -715,9 +704,6 @@
   #cx-pages .work-intro {
     max-width: 58%;
   }
-  #cx-pages .research::before {
-    top: -6cqw;
-  }
   #cx-pages .inquiry-page {
     grid-template-columns: 48% 1fr;
   }
@@ -728,9 +714,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 4cqw;
   }
-  #cx-pages .research .project-copy {
-    max-width: 55%;
-  }
+
   #cx-pages .project-copy h2 {
     font-size: 30px;
   }
@@ -851,18 +835,9 @@
     padding-top: 24px;
   }
   #cx-pages .research {
-    padding-top: 61cqw;
-  }
-  #cx-pages .research::before {
-    width: 134cqw;
-    top: -2cqw;
-    right: -5cqw;
-    mask-image: linear-gradient(
-      transparent 3%,
-      black 13%,
-      black 70%,
-      transparent 87%
-    );
+    display: flex;
+    flex-direction: column;
+    padding-top: 20px;
   }
   #cx-pages .research .project-copy {
     max-width: 100%;

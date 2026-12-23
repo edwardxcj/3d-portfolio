@@ -28,6 +28,7 @@ import {
   TubeGeometry,
   Vector3,
 } from "three";
+import { createHand } from "./hand.js";
 
 export function buildInspection() {
   const scene = new Scene();
@@ -333,111 +334,16 @@ export function buildInspection() {
   box(wrist, 0.48, 0.68, 0.51, metal, 0, 0.49, 0);
   box(wrist, 0.045, 0.25, 0.03, cyan, 0.16, 0.5, 0.29, false);
 
-  const hand = new Group();
+  // The shared hand extends along -Y, whereas the socket points along +Y.
+  // Turn it about Z to keep the dorsal plates facing the starting camera.
+  const { root: hand, pose: poseHand } = createHand();
   hand.name = "inspection_hand";
   hand.position.y = 0.9;
-  hand.rotation.y = -0.14;
-  hand.rotation.x = 0.14;
-  hand.rotation.z = -0.25;
-  hand.scale.setScalar(1.12);
+  hand.rotation.set(0.31, -0.34, Math.PI - 0.22);
+  hand.scale.setScalar(0.0082);
   wrist.add(hand);
-  box(hand, 1.12, 1.04, 0.4, armor, 0, 0.48, 0, true);
-  box(hand, 0.78, 0.61, 0.035, metal, 0, 0.49, 0.227, true);
-  box(hand, 0.44, 0.043, 0.025, cyan, 0, 0.61, 0.26, false);
-  box(hand, 0.15, 0.043, 0.025, amber, 0.17, 0.35, 0.26, false);
 
-  const fingerPivots = [];
-  const fingerLengths = [1.12, 1.3, 1.19, 0.99];
-  for (let i = 0; i < 4; i++) {
-    const knuckle = new Group();
-    knuckle.position.set(-0.42 + i * 0.28, 1.0, 0);
-    knuckle.rotation.z = (i - 1.5) * -0.04;
-    hand.add(knuckle);
-    const lengths = [
-      fingerLengths[i] * 0.41,
-      fingerLengths[i] * 0.34,
-      fingerLengths[i] * 0.25,
-    ];
-    let parent = knuckle;
-    for (let j = 0; j < 3; j++) {
-      const segment = new Group();
-      segment.name = "finger-" + i + "-" + j;
-      if (j > 0) segment.position.y = lengths[j - 1] + 0.06;
-      segment.rotation.x = 0.21 + j * 0.12 + i * 0.023;
-      parent.add(segment);
-      const length = lengths[j];
-      box(segment, 0.195, length, 0.23, armor, 0, length / 2 + 0.03, 0);
-      box(
-        segment,
-        0.126,
-        length * 0.62,
-        0.024,
-        rubber,
-        0,
-        length / 2 + 0.03,
-        -0.139,
-        false,
-      );
-      const pin = cylinder(segment, 0.089, 0.25, rubber, 0, 0.025, 0, 12);
-      pin.rotation.z = Math.PI / 2;
-      box(
-        segment,
-        0.105,
-        length * 0.56,
-        0.02,
-        metal,
-        0,
-        length * 0.53,
-        0.124,
-        false,
-      );
-      if (j === 2)
-        box(segment, 0.11, 0.11, 0.025, cyan, 0, length - 0.055, 0.138, false);
-      fingerPivots.push({
-        joint: segment,
-        finger: i,
-        phalanx: j,
-        rest: segment.rotation.x,
-        closed: [1.13, 1.5, 1.28][j],
-      });
-      parent = segment;
-    }
-  }
-  const thumb = new Group();
-  thumb.name = "thumb-base";
-  thumb.position.set(-0.53, 0.45, 0.015);
-  thumb.rotation.z = 0.9;
-  thumb.rotation.x = -0.4;
-  hand.add(thumb);
-  box(thumb, 0.25, 0.47, 0.28, armor, 0, 0.235, 0);
-  const thumbMiddle = new Group();
-  thumbMiddle.name = "thumb-middle";
-  thumbMiddle.position.y = 0.52;
-  thumbMiddle.rotation.z = -0.16;
-  thumb.add(thumbMiddle);
-  box(thumbMiddle, 0.22, 0.32, 0.25, armor, 0, 0.16, 0);
-  const thumbTip = new Group();
-  thumbTip.name = "thumb-tip";
-  thumbTip.position.y = 0.36;
-  thumbMiddle.add(thumbTip);
-  box(thumbTip, 0.2, 0.27, 0.23, armor, 0, 0.135, 0);
-  box(thumbTip, 0.12, 0.09, 0.025, cyan, 0, 0.21, 0.14, false);
-
-  // Mechanical detail is modeled, rather than painted onto a flat surface.
   for (const side of [-1, 1]) {
-    for (const y of [0.34, 0.7]) {
-      const bolt = cylinder(
-        hand,
-        0.035,
-        0.035,
-        rubber,
-        side * 0.4,
-        y,
-        0.235,
-        6,
-      );
-      bolt.rotation.x = Math.PI / 2;
-    }
     for (let n = 0; n < 4; n++)
       box(
         shoulder,
@@ -471,8 +377,8 @@ export function buildInspection() {
     ]);
     mesh(shoulder, new TubeGeometry(hoseCurve, 42, 0.065, 8, false), rubber);
   }
-  for (let n = 0; n < 8; n++) {
-    const y = 0.46 + n * 0.105;
+  for (let n = 0; n < 3; n++) {
+    const y = 0.42 + n * 0.1;
     box(wrist, 0.57, 0.04, 0.61, rubber, 0, y, 0, false);
   }
   for (let n = 0; n < 16; n++) {
@@ -579,18 +485,7 @@ export function buildInspection() {
     shoulder.rotation.z = -0.115 + Math.sin(t * 0.19) * 0.008;
     elbow.rotation.z = 2.0 + Math.sin(t * 0.2 + 0.6) * 0.008;
     wrist.rotation.z = 1.25 + Math.sin(t * 0.19 + 1.3) * 0.01;
-    for (const finger of fingerPivots) {
-      finger.joint.rotation.x = MathUtils.lerp(
-        finger.rest,
-        finger.closed,
-        flex,
-      );
-    }
-    thumb.rotation.z = MathUtils.lerp(0.9, 0.43, flex);
-    thumb.rotation.x = MathUtils.lerp(-0.4, 0.54, flex);
-    thumb.rotation.y = MathUtils.lerp(-0.12, 0.77, flex);
-    thumbMiddle.rotation.x = MathUtils.lerp(0.12, 1.03, flex);
-    thumbTip.rotation.x = MathUtils.lerp(0.12, 1.15, flex);
+    poseHand(MathUtils.lerp(-1, 1, flex), 0);
     dust.rotation.y = Math.sin(t * 0.04) * 0.07;
     cyanLight.intensity = 58 + Math.sin(t * 0.8) * 3;
   }

@@ -35,7 +35,27 @@ export function trackArm({
   const mouse = { x: 0, y: 0, live: false };
   const sx = { x: 0, v: 0 };
   const sy = { x: 0, v: 0 };
-  const curl = { x: 0, v: 0 };
+  const joints = {
+    shoulder: 0,
+    elbow: 0,
+    wrist: 0,
+    thumb: 0,
+    index: 0,
+    middle: 0,
+    ring: 0,
+    little: 0,
+  };
+  const springs = Object.fromEntries(
+    Object.keys(joints).map((k) => [k, { x: 0, v: 0 }]),
+  );
+  const speeds = { thumb: 16, index: 18, middle: 20, ring: 22, little: 24 };
+  let manual = null;
+  let pressedAt = 0;
+  let turning = false;
+  function setJoints(values) {
+    manual = values;
+    relax();
+  }
   let world, renderer, sizeObserver, visibilityObserver;
   let frame = 0;
   let previous = 0;
@@ -101,20 +121,32 @@ export function trackArm({
     if (signal.aborted || !visible || lost || document.hidden) return;
     const dt = previous ? clamp((now - previous) / 1000, 0.002, 0.05) : 1 / 60;
     previous = now;
-    const rate = mouse.live ? 20 : 12.5;
+    const rate = mouse.live ? 18 : 12.5;
     const x = smooth(sx, mouse.x, rate, dt);
     const y = smooth(sy, mouse.y, rate, dt);
     const { yaw, pitch, dragging } = orbit.update(dt);
-    const holding = heldPointer !== null && !dragging;
+    const holding = !manual && heldPointer !== null && !dragging;
     const angle = reduced.matches
       ? yaw
       : smooth(spin, yaw, dragging ? 45 : 25, dt);
     if (angle !== yaw || spin.v) schedule();
     const goal = holding ? 1 : clamp(-0.39 * x - 0.33 * y, -1, 0.56);
-    const flex = smooth(curl, goal, holding ? 23 : 15, dt);
+    // Give each digit its own damped drive. A power grip starts on the
+    // little-finger side, then the thumb comes around the index.
+    let moving = false;
+    for (const key in joints) {
+      const target = manual ? manual[key] : speeds[key] ? goal : 0;
+      const spring = springs[key];
+      if (reduced.matches) {
+        spring.x = target;
+        spring.v = 0;
+      } else smooth(spring, target, manual ? 24 : speeds[key] || 18, dt);
+      joints[key] = spring.x;
+      if (spring.v !== 0 || spring.x !== target) moving = true;
+    }
 
     try {
-      const marker = world.pose(x, y, flex, angle, pitch);
+      const marker = world.pose(x, y, joints.middle, angle, pitch, joints);
       renderer.render(world.scene, world.camera);
       // Keep the glow on the fixed-height bearing as the stage revolves.
       plate.style.setProperty(
@@ -136,14 +168,7 @@ export function trackArm({
       return;
     }
 
-    if (
-      sx.v ||
-      sy.v ||
-      curl.v ||
-      x !== mouse.x ||
-      y !== mouse.y ||
-      flex !== goal
-    ) {
+    if (sx.v || sy.v || moving || x !== mouse.x || y !== mouse.y) {
       schedule();
     } else if (!frame) {
       previous = 0;
@@ -162,12 +187,19 @@ export function trackArm({
 
   function follow(event) {
     if (heldPointer !== null && event.pointerId !== heldPointer) return;
-    if (heldPointer !== null && orbit.move(event)) {
+    // A quick drag orbits. After a hold, keep the grasp and let the
+    // pointer steer the whole arm, including on touchscreens.
+    if (
+      heldPointer !== null &&
+      (manual || turning || event.timeStamp - pressedAt < 210) &&
+      orbit.move(event)
+    ) {
+      turning = true;
       mouse.x = mouse.y = 0;
       mouse.live = false;
       return;
     }
-    if (reduced.matches) return;
+    if (manual || reduced.matches) return;
     if (event.pointerType === "touch" && event.pointerId !== heldPointer)
       return;
     const rect = plate.getBoundingClientRect();
@@ -191,7 +223,7 @@ export function trackArm({
     // Match the same cover crop as the fallback image, independently of DPR.
     const density = Math.min(2, window.devicePixelRatio || 1);
     const desired = Math.max(width, (rect.height * 1672) / 941) * density;
-    const pixels = Math.round(clamp(desired, 740, 1840));
+    const pixels = Math.round(clamp(desired, 840, 2560));
     if (canvas.width !== pixels)
       renderer.setSize(pixels, Math.round((pixels * 941) / 1672), false);
     schedule();
@@ -206,10 +238,12 @@ export function trackArm({
       if (
         event.button !== 0 ||
         !event.isPrimary ||
-        event.target.closest("button,a,input")
+        event.target.closest("button,a,input,.lab-controls")
       )
         return;
       heldPointer = event.pointerId;
+      turning = false;
+      pressedAt = event.timeStamp;
       stage.setPointerCapture(heldPointer);
       orbit.start(event, width);
       follow(event);
@@ -272,7 +306,7 @@ export function trackArm({
     });
     world = createLabRobot(source, room);
     stage.setAttribute("data-interactive", "");
-    controls.current = orbit;
+    controls.current = { ...orbit, setJoints };
     canvas.addEventListener(
       "webglcontextlost",
       (event) => {
@@ -294,7 +328,7 @@ export function trackArm({
       "webglcontextrestored",
       () => {
         lost = false;
-        controls.current = orbit;
+        controls.current = { ...orbit, setJoints };
         stage.setAttribute("data-interactive", "");
         resize();
       },

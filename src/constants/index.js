@@ -7,7 +7,7 @@ import {
 } from "../assets/icons";
 import zeroNetSignIn from "../assets/projects/zeronet-preview.svg";
 import crownPreview from "../assets/projects/crown-preview.svg";
-import portfolioPreview from "../assets/lab/arm.jpg";
+import portfolioPreview from "../assets/lab/rest.webp";
 
 export const skills = [
   {
