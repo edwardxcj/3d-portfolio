@@ -131,14 +131,14 @@ export const projects = [
     description:
       "JobWin brings job search, résumé writing and interview practice together in English and Chinese.",
     contribution:
-      "I built tools to match a résumé to open roles, track applications and rehearse answers with recorded interviews.",
+      "I built an interactive job map and tools to match résumés to openings, track applications and practice interview answers.",
     technologies: ["JavaScript", "Python", "Netlify Functions", "Netlify Blobs"],
     repository: "https://github.com/edwardxcj/JobWinGlobal",
     // JobWin blocks embedding. Link its screenshot directly.
     preview: {
       siteUrl: "https://www.jobwinglobal.com/",
       source: jobWinPreview,
-      alt: "JobWin’s English homepage with interview practice for global and Chinese companies",
+      alt: "JobWin’s world map links to jobs by city, with interview practice for global and Chinese companies below.",
       width: 1512,
       height: 861,
     },
