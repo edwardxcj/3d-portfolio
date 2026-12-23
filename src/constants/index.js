@@ -193,9 +193,9 @@ export const projects = [
     name: "3D Developer Portfolio",
     status: "Interactive 3D portfolio",
     description:
-      "I turned my robotics work into an interactive homepage. Move the pointer to guide the arm, drag a joint to reposition it or hold to grip.",
+      "My portfolio brings together the apps I’ve built, my experience as a software developer, and my teaching and research at Macquarie University.",
     contribution:
-      "The controls let you adjust all seven arm joints and each finger independently. The About page adds a globe you can spin and reset to Sydney.",
+      "You can try the apps, browse the code on GitHub and explore interactive 3D scenes, from a globe centred on Sydney to a robotic arm.",
     technologies: ["React", "Three.js", "React Three Fiber", "EmailJS"],
     repository: portfolioRepo,
     preview: {
