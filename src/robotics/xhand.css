@@ -2,9 +2,7 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   position: relative;
-  min-height: clamp(420px, 41cqw, 680px);
-  margin-top: max(-14cqw, -208px);
-  padding-bottom: 1.2em;
+  min-height: clamp(370px, 34cqw, 540px);
   isolation: isolate;
   font: 400 clamp(12px, 1.02cqw, 17px) / 1.4 var(--mono);
 }
@@ -120,19 +118,13 @@
   margin-left: auto;
 }
 @container studio (max-width:1000px) {
-  #cx-pages .xhand-viewer {
-    margin-top: -8cqw;
-  }
   #cx-pages .xhand-actions {
     justify-content: center;
   }
 }
 @container studio (max-width:720px) {
   #cx-pages .xhand-viewer {
-    margin: 0 0 12px;
     min-height: clamp(360px, 103cqw, 490px);
-    order: -1;
-    padding-bottom: 0;
   }
   #cx-pages .xhand-viewer button {
     min-height: 44px;

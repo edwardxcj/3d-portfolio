@@ -1,14 +1,8 @@
-import {
-  contact,
-  github,
-  linkedin,
-  pricewise,
-  react,
-} from "../assets/icons";
+import { contact, github, linkedin } from "../assets/icons";
 import zeroNetSignIn from "../assets/projects/zeronet-preview.svg";
 import jobWinPreview from "../assets/projects/jobwin-preview.svg";
 import crownPreview from "../assets/projects/crown-preview.svg";
-import portfolioPreview from "../assets/lab/rest.webp";
+import portfolioPreview from "../assets/projects/portfolio-preview.svg";
 
 export const skills = [
   {
@@ -101,109 +95,107 @@ export const socialLinks = [
   },
 ];
 
-const zeroNetSite = "https://zeronet.vercel.app/";
-const jobWinSite = "https://www.jobwinglobal.com/";
+const portfolioRepo = "https://github.com/edwardxcj/3d-portfolio";
 const crownSite = "https://crownclothings.com/";
 
 export const projects = [
   {
+    id: "robotics",
     name: "Robotic Arm and Dexterous Hand Manipulation",
-    status: "Ongoing research · Macquarie University",
+    status: "Ongoing research",
     description:
-      "At the Embodied AI and Systems Lab, I work on hardware integration for robotic manipulation experiments.",
-    technologies: "Python, xArm, XHAND, teleoperation",
+      "At Macquarie University’s Embodied AI and Systems Lab, I paired an xArm 7 with an XHAND 1 to study how the arm and fingers move together.",
+    contribution:
+      "Drag the arm to position the hand, then switch between an open palm, a pinch and a full grip.",
+    technologies: ["Python", "xArm 7", "XHAND 1", "Teleoperation"],
     milestones: [
       {
         label: "Arm and hand integration",
         description:
-          "I integrated an xArm robotic arm with an XHAND dexterous hand and used their Python SDKs to verify coordinated operation.",
+          "I connected the arm and hand through their Python SDKs and tested coordinated movements on the hardware.",
       },
       {
         label: "Teleoperation",
         description:
-          "I’m exploring teleoperation and ways to record human demonstrations for future experiments.",
+          "I’m exploring how to control the system remotely and record human demonstrations for future experiments.",
       },
     ],
-    links: [],
+    repository: `${portfolioRepo}/tree/main/src/robotics`,
   },
   {
+    id: "jobwin",
     name: "JobWin",
     status: "Bilingual career platform",
     description:
-      "I built JobWin to help people find jobs worldwide, tailor their resumes and practise interviews in English and Chinese.",
+      "JobWin brings job search, résumé writing and interview practice together in English and Chinese.",
     contribution:
-      "The interview trainer pairs role-specific questions with spoken sample answers. Candidates can listen to both sides of the conversation and rehearse their own responses.",
-    technologies: "JavaScript, Python, Netlify Functions, Netlify Blobs",
+      "I built tools to match a résumé to open roles, track applications and rehearse answers with recorded interviews.",
+    technologies: ["JavaScript", "Python", "Netlify Functions", "Netlify Blobs"],
+    // The source is private and JobWin blocks embedding. Link its screenshot directly.
     preview: {
-      // JobWin blocks framing, so use a linked screenshot of its English homepage.
-      siteUrl: jobWinSite,
+      siteUrl: "https://www.jobwinglobal.com/",
       source: jobWinPreview,
       alt: "JobWin’s English homepage with interview practice for global and Chinese companies",
       width: 1512,
       height: 861,
     },
-    links: [{ label: "Live site", url: jobWinSite }],
   },
   {
+    id: "zeronet",
     name: "ZeroNet",
-    status: "Live web app",
+    status: "Photo and video sharing",
     description:
-      "I built a responsive photo-sharing app with profiles, photo publishing, caption search, and saved posts.",
+      "A ZeroNet post can hold six photos or a minute of video. Creators can reorder photos and save drafts on their device.",
     contribution:
-      "I connected Appwrite authentication, post data and photo storage, and used TanStack Query to cache and paginate the feed.",
-    technologies: "React, TypeScript, Appwrite, TanStack Query",
+      "I used TanStack Query to paginate the feed and keep readers in place when they return from a post.",
+    technologies: ["React", "TypeScript", "Appwrite", "TanStack Query"],
+    repository: "https://github.com/edwardxcj/zeronet",
     preview: {
-      url: `${zeroNetSite}sign-in`,
-      siteUrl: zeroNetSite,
+      url: "https://zeronet.vercel.app/sign-in",
+      siteUrl: "https://zeronet.vercel.app/",
       source: zeroNetSignIn,
-      alt: "ZeroNet’s sign-in page beside a neon-lit street illustration",
-      width: 1512,
-      height: 861,
+      alt: "ZeroNet’s sign-in form against a rain-soaked neon street",
+      width: 1280,
+      height: 720,
     },
-    links: [
-      { label: "Open live app", url: zeroNetSite },
-      { label: "GitHub", url: "https://github.com/edwardxcj/zeronet" },
-    ],
   },
   {
-    iconUrl: react,
-    theme: "btn-back-blue",
+    id: "portfolio",
     name: "3D Developer Portfolio",
+    status: "Interactive 3D portfolio",
     description:
-      "I built a robotic arm that follows the pointer and curls its fingers on press. You can also explore my original 3D island and send me a message through the EmailJS contact form.",
-    technologies: "React, Three.js, React Three Fiber, EmailJS",
+      "I turned my robotics work into an interactive homepage. Move the pointer to guide the arm, drag a joint to reposition it or hold to grip.",
+    contribution:
+      "The controls let you adjust all seven arm joints and each finger independently. The About page adds a globe you can spin and reset to Sydney.",
+    technologies: ["React", "Three.js", "React Three Fiber", "EmailJS"],
+    repository: portfolioRepo,
     preview: {
       url: "/",
       siteUrl: "/",
       source: portfolioPreview,
-      alt: "A robotic arm and articulated hand in a dark laboratory",
-      width: 1672,
-      height: 941,
+      alt: "The portfolio homepage with an interactive xArm 7 and XHAND 1",
+      width: 1512,
+      height: 861,
       waitForScene: true,
     },
-    links: [
-      { label: "Original island", url: "/island" },
-      { label: "GitHub", url: "https://github.com/edwardxcj/3d-portfolio" },
-    ],
   },
   {
-    iconUrl: pricewise,
-    theme: "btn-back-red",
-    name: "CROWN CLOTHING",
+    id: "crwn",
+    name: "CRWN Clothing",
+    status: "E-commerce storefront",
     description:
-      "A clothing storefront prototype with a Firestore product catalogue, Firebase sign-in, a shopping cart and a checkout view.",
-    technologies: "React, Firebase Authentication, Firestore",
+      "I built a storefront where shoppers can share a filtered collection and continue shopping on another device after signing in.",
+    contribution:
+      "The AFTERHOURS design pairs monochrome photography with acid-green accents. A simulated checkout lets visitors explore orders and returns.",
+    technologies: ["React", "Firebase Auth", "Firestore", "Sass"],
+    repository: "https://github.com/edwardxcj/CRWN-CLOTHING",
     preview: {
       url: crownSite,
       siteUrl: crownSite,
       source: crownPreview,
-      alt: "CROWN CLOTHING’s homepage with its Everyday Edit clothing collection",
-      width: 1512,
-      height: 861,
+      alt: "CRWN Clothing’s black-and-white AFTERHOURS campaign with an acid-green shopping link",
+      width: 1280,
+      height: 720,
     },
-    links: [
-      { label: "Live site", url: crownSite },
-      { label: "GitHub", url: "https://github.com/edwardxcj/CRWN-CLOTHING" },
-    ],
   },
 ];
