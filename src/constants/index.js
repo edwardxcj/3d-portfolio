@@ -1,6 +1,7 @@
 import { contact, github, linkedin } from "../assets/icons";
 import zeroNetSignIn from "../assets/projects/zeronet-preview.svg";
 import jobWinPreview from "../assets/projects/jobwin-preview.svg";
+import starPavilionPreview from "../assets/projects/star-pavilion-preview.svg";
 import crownPreview from "../assets/projects/crown-preview.svg";
 import portfolioPreview from "../assets/projects/portfolio-preview.svg";
 
@@ -139,6 +140,25 @@ export const projects = [
       alt: "JobWin’s English homepage with interview practice for global and Chinese companies",
       width: 1512,
       height: 861,
+    },
+  },
+  {
+    id: "star-pavilion",
+    name: "Star Pavilion",
+    status: "Astrology & I Ching",
+    description:
+      "Spin a 3D orrery, cast an I Ching hexagram or compare Chinese BaZi and Western birth charts in English or Chinese.",
+    contribution:
+      "I built the orrery in Three.js and linked each AI reading to the chart details behind it, so readers can check the interpretation.",
+    technologies: ["JavaScript", "Three.js", "WebLLM", "Netlify Functions"],
+    repository: "https://github.com/edwardxcj/guanxingge-ai",
+    // The site disallows framing, so open it from the screenshot.
+    preview: {
+      siteUrl: "https://guanxingge-ai.netlify.app/",
+      source: starPavilionPreview,
+      alt: "Star Pavilion’s brass orrery surrounding a black globe marked with constellations",
+      width: 1440,
+      height: 810,
     },
   },
   {
