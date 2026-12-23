@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 
+import ProjectSource from "../components/ProjectSource";
 import { projects } from "../constants";
 import rest from "../assets/lab/rest.webp";
 import ArmControls from "../robotics/ArmControls";
@@ -251,44 +252,29 @@ function Home() {
           ) : (
             <div className="lab-work" key={current.name}>
               <div className="lab-copy">
-                <p className="lab-micro">
-                  {current.milestones
-                    ? "Macquarie University"
-                    : current.status || "Interactive portfolio"}
-                </p>
+                <p className="lab-micro">{current.status}</p>
                 <h2 aria-live="polite">
                   {current.milestones
                     ? "Robotic Arm & Dexterous Hand"
                     : current.name}
                 </h2>
-                <p className="lab-blurb">
-                  {current.milestones
-                    ? "At the Embodied AI and Systems Lab, I paired an xArm with an XHAND and used their Python SDKs to test coordinated movement. I’m now exploring teleoperation and ways to record human demonstrations."
-                    : current.description}
-                </p>
+                <p className="lab-blurb">{current.description}</p>
                 <p className="lab-stack">
-                  {current.technologies.split(", ").join(" · ")}
+                  {current.technologies.join(" · ")}
                 </p>
                 <div className="lab-links">
-                  {current.milestones && (
+                  {current.milestones ? (
                     <Link to="/projects">Research details →</Link>
-                  )}
-                  {current.preview?.siteUrl === "/" && (
+                  ) : current.preview.siteUrl === "/" ? (
                     <button type="button" onClick={() => select(null)}>
-                      Home →
+                      View homepage →
                     </button>
+                  ) : (
+                    <a href={current.preview.siteUrl} target="_blank" rel="noreferrer">
+                      Visit site ↗
+                    </a>
                   )}
-                  {current.links.map(({ url, label }) =>
-                    url.startsWith("/") ? (
-                      <Link key={url} to={url}>
-                        {label} →
-                      </Link>
-                    ) : (
-                      <a key={url} href={url} target="_blank" rel="noreferrer">
-                        {label} ↗
-                      </a>
-                    ),
-                  )}
+                  <ProjectSource project={current} />
                 </div>
               </div>
               <div className="lab-media">

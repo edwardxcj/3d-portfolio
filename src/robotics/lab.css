@@ -480,11 +480,13 @@
   flex-wrap: wrap;
   gap: 1.7cqw;
 }
-#cx-arm-lab .lab-links a {
+#cx-arm-lab .lab-links > :is(a, button, span) {
   font: 400 max(12px, 1.15cqw) / 1.4 var(--mono);
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 44px;
+}
+#cx-arm-lab .lab-links a {
   border-bottom: 1px solid #d4fbff66;
 }
 #cx-arm-lab .lab-links a:first-child {
@@ -740,7 +742,7 @@
   #cx-arm-lab .lab-links {
     gap: 5cqw;
   }
-  #cx-arm-lab .lab-links a {
+  #cx-arm-lab .lab-links > :is(a, button, span) {
     min-height: 41px;
     font-size: 13px;
   }
@@ -812,7 +814,6 @@
   align-items: center;
 }
 #cx-arm-lab .lab-links button {
-  font-size: max(12px, 1.15cqw);
   color: var(--signal);
   border-bottom: 1px solid var(--signal);
 }
@@ -850,9 +851,6 @@
   }
   #cx-arm-lab .lab-stage {
     grid-template-rows: auto 1fr auto;
-  }
-  #cx-arm-lab .lab-links button {
-    font-size: 13px;
   }
   #cx-arm-lab .lab-pin {
     z-index: 1;

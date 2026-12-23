@@ -15,9 +15,20 @@ Open **Arm controls** to adjust the seven joints and the grip, or choose **Finge
 | Page | What you’ll find |
 | --- | --- |
 | [About](https://changjianxiong.com/about) | Work and teaching experience, skills, education and an interactive globe. Drag to rotate, then double-click to return to Sydney. |
-| [Projects](https://changjianxiong.com/projects) | Robotic arm and dexterous hand research, [JobWin](https://www.jobwinglobal.com/), ZeroNet, this portfolio, and CROWN CLOTHING |
+| [Projects & Research](https://changjianxiong.com/projects) | Explore the arm and hand, read research notes and open each website from its preview. |
 | [Contact](https://changjianxiong.com/contact) | An EmailJS contact form with a direct email link |
-| [Original island](https://changjianxiong.com/island) | Drag or use the arrow keys to turn the island and reveal navigation prompts |
+
+## Projects & Research
+
+| Project | What to try | Source |
+| --- | --- | --- |
+| [Robotic Arm and Dexterous Hand Manipulation](https://changjianxiong.com/projects) | Position the xArm 7, switch between left and right XHAND 1 models, and compare open, pinch and grip poses. | [Browser viewer](src/robotics) |
+| [JobWin](https://www.jobwinglobal.com/) | Match a résumé to jobs, track applications and practise interviews. The interface starts in English and remembers your language choice. | Private |
+| [ZeroNet](https://zeronet.vercel.app/) | Save drafts and share up to six photos or a one-minute video per post. | [GitHub](https://github.com/edwardxcj/zeronet) |
+| [3D Developer Portfolio](https://changjianxiong.com/) | Control each arm joint and finger on the homepage and spin the globe on About. | [GitHub](https://github.com/edwardxcj/3d-portfolio) |
+| [CRWN Clothing](https://crownclothings.com/) | Share a filtered collection, sync a shopping bag across devices and try a simulated checkout. | [GitHub](https://github.com/edwardxcj/CRWN-CLOTHING) |
+
+The portfolio preview and **View homepage** open the robotic arm. The earlier [island scene](https://changjianxiong.com/island) remains available separately.
 
 The site uses React and React Router, with Three.js and React Three Fiber for the 3D scenes, Tailwind CSS for styling, and Vite for the development server and production build.
 

@@ -1,70 +1,107 @@
-import XHandViewer from "../robotics/XHandViewer";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+
 import CTA from "../components/CTA";
 import ProjectPreview from "../components/ProjectPreview";
+import ProjectSource from "../components/ProjectSource";
 import { projects } from "../constants";
+import XHandViewer from "../robotics/XHandViewer";
+
+function Arrow() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M2 14 14 2M3 2h11v11" />
+    </svg>
+  );
+}
 
 export default function Projects() {
+  const [showNotes, setShowNotes] = useState(false);
+
   return (
     <section className="work-page page-inset">
-      <div className="work-intro">
-        <h1>Projects &amp; Research</h1>
-        <div className="signal-rule" />
+      <header className="work-intro">
+        <h1>Projects <span>&amp;</span> Research</h1>
         <p>
-          Web applications I’ve built and research I’m working on at Macquarie
-          University.
+          I study robotic manipulation at Macquarie University and build web
+          applications for job seekers, creators and shoppers.
         </p>
-      </div>
-      {projects.map((project) => (
+      </header>
+
+      {projects.map((project, index) => (
         <article
-          key={project.name}
-          className={project.milestones ? "research" : "web-work"}
+          key={project.id}
+          id={project.id}
+          aria-labelledby={project.id + "-title"}
+          className="work-entry"
         >
           <div className="project-copy">
-            {project.status && <p className="work-status">{project.status}</p>}
-            <h2>{project.name}</h2>
+            <p className="work-status">
+              <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              {project.status}
+            </p>
+            <h2 id={project.id + "-title"}>{project.name}</h2>
             <p>{project.description}</p>
-            {project.contribution && <p>{project.contribution}</p>}
-            <p className="stack">{project.technologies}</p>
-            {project.links.length > 0 && (
-              <div className="work-links">
-                {project.links.map((link) => (
-                  <a
-                    key={link.url}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={link.label + " for " + project.name}
-                  >
-                    {link.label}
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <path
-                        d="M2 14 14 2M3 2h11v11"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                      />
-                    </svg>
-                  </a>
-                ))}
-              </div>
-            )}
+            <p>{project.contribution}</p>
+            <ul className="work-stack" aria-label="Tools and techniques">
+              {project.technologies.map((tool) => <li key={tool}>{tool}</li>)}
+            </ul>
+            <div className="work-links">
+              {project.milestones ? (
+                <button
+                  type="button"
+                  className="work-action"
+                  aria-controls="research-notes"
+                  aria-expanded={showNotes}
+                  onClick={() => setShowNotes(!showNotes)}
+                >
+                  Research notes
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d={showNotes ? "M2 8h12" : "M2 8h12M8 2v12"} />
+                  </svg>
+                </button>
+              ) : project.preview.siteUrl === "/" ? (
+                <Link className="work-action" to="/">
+                  View homepage
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M1 8h14M9 2l6 6-6 6" />
+                  </svg>
+                </Link>
+              ) : (
+                <a
+                  className="work-action"
+                  href={project.preview.siteUrl}
+                  aria-label={`Visit site for ${project.name}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Visit site <Arrow />
+                </a>
+              )}
+              <ProjectSource project={project} />
+            </div>
           </div>
-          {project.milestones && <XHandViewer />}
 
-          {project.preview && (
+          {project.milestones ? (
+            <>
+              <XHandViewer />
+              <dl id="research-notes" hidden={!showNotes}>
+                {project.milestones.map(({ label, description }) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{description}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          ) : (
             <div className="live-view">
+              <div className="preview-caption" aria-hidden="true">
+                <span />
+                {new URL(project.preview.siteUrl, window.location.origin).hostname}
+              </div>
               <ProjectPreview name={project.name} preview={project.preview} />
             </div>
-          )}
-          {project.milestones && (
-            <dl>
-              {project.milestones.map(({ label, description }) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{description}</dd>
-                </div>
-              ))}
-            </dl>
           )}
         </article>
       ))}
