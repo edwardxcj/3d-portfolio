@@ -42,9 +42,14 @@ export default function About() {
         <div
           className="planet-stage"
           style={{ "--scene-image": "url(" + backdrop + ")" }}
-          aria-hidden="true"
         >
-          <canvas ref={globe} />
+          <canvas
+            ref={globe}
+            tabIndex={0}
+            role="img"
+            aria-label="Interactive globe centred on Sydney. Drag or use arrow keys to rotate. Double-click or press Home to return to Sydney."
+            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home"
+          />
         </div>
       </div>
       <div className="page-inset">

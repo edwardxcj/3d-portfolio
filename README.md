@@ -1,6 +1,10 @@
 # Changjian Xiong — 3D Portfolio
 
-Changjian (Edward) Xiong’s personal portfolio brings together software projects, teaching at Macquarie University, and robotics research. Move your pointer across the homepage to guide the robotic arm. Press and hold to close its fingers. Drag the arm or use the left and right arrow keys to rotate it through 360°. Follow the links that appear as it turns, or press Escape to reset the view. Open **Arm controls** to adjust the shoulder, elbow, wrist and grip. Switch to **Fingers** to pose each digit. **Done** restores pointer tracking. Choose **Explore projects** to rotate the research model and try its grip control.
+Changjian (Edward) Xiong’s personal portfolio brings together software projects, teaching at Macquarie University, and robotics research.
+
+On the homepage, move your pointer to guide the xArm 7, drag the arm to reposition it, or press and hold to close the XHAND 1. Drag the background or use the left and right arrow keys to rotate the view and reveal navigation links. Press Escape to reset.
+
+Open **Arm controls** to adjust the seven joints and the grip, or choose **Fingers** to move individual digits. **Explore projects** opens a closer view with a grip slider.
 
 **[Visit the live portfolio](https://changjianxiong.com/)**
 
@@ -10,20 +14,24 @@ Changjian (Edward) Xiong’s personal portfolio brings together software project
 
 | Page | What you’ll find |
 | --- | --- |
-| [About](https://changjianxiong.com/about) | Work and teaching experience, technical skills, and education |
+| [About](https://changjianxiong.com/about) | Work and teaching experience, skills, education and an interactive globe. Drag to rotate, then double-click to return to Sydney. |
 | [Projects](https://changjianxiong.com/projects) | Robotic arm and dexterous hand research, ZeroNet, this portfolio, and CROWN CLOTHING |
 | [Contact](https://changjianxiong.com/contact) | An EmailJS contact form with a direct email link |
 | [Original island](https://changjianxiong.com/island) | Drag or use the arrow keys to turn the island and reveal navigation prompts |
 
 The site uses React and React Router, with Three.js and React Three Fiber for the 3D scenes, Tailwind CSS for styling, and Vite for the development server and production build.
 
-## Interactive XHAND 1
+## Interactive xArm 7 and XHAND 1
 
-On the Projects page, drag the hand or focus it and use the arrow keys to rotate. Switch sides and select **Open**, **Pinch** or **Grip** to examine the movement. The demo uses a separate model from the homepage artwork and runs entirely in the browser.
+The homepage and Projects page share a browser-based model of the xArm 7 and XHAND 1. Dragging the arm moves its joints while the base stays fixed. Closing the fingers leaves the wrist in place. The model runs locally in the browser and does not connect to hardware.
+
+On **Projects**, switch between the left and right hands and try **Open**, **Pinch** or **Grip**. Select **Hand view** for a close-up. Drag the background or use the arrow keys to rotate the view.
+
+The arm uses [UFACTORY’s xArm 7 meshes and joint definitions](https://github.com/xArm-Developer/xarm_ros/tree/64ee0e91d4f2cc38b69c6650f0328d7fc7e494af) under the [included license](src/assets/xarm/LICENSE). To rebuild the arm bundle from that checkout, run `python3 scripts/convert_xarm.py /path/to/xarm_ros`.
 
 The left and right hands use [RobotEra’s XHAND1 MH2.25 URDF and meshes](https://github.com/roboterax/xhand1/blob/main/DOWNLOADS.md) under the [MIT license](src/assets/xhand/LICENSE). The 12 movable joints on each hand follow the axes and limits in the URDF. Poses are illustrative.
 
-To rebuild the compact assets from the original MIT zip, run `python3 scripts/convert_xhand.py /path/to/XHAND1_URDF_MH2.25_20261118_MIT.zip`. Each bundle includes the license, link transforms and indexed meshes. The viewer loads only the active side.
+To rebuild the hand bundles from the original MIT zip, run `python3 scripts/convert_xhand.py /path/to/XHAND1_URDF_MH2.25_20261118_MIT.zip`. Each bundle includes the license, link transforms and indexed meshes. The viewer loads only the active side.
 
 ## Run locally
 
@@ -49,6 +57,7 @@ Vite includes `VITE_*` values in the browser bundle. Use the EmailJS public key 
 ## Build and deploy
 
 ```sh
+node --test tests/*.test.mjs
 npm run build
 npm run preview
 ```
@@ -57,6 +66,7 @@ The build writes to `dist/`. The live site is served as static files on Hostinge
 
 ## Credits
 
+- The interactive globe uses [Natural Earth land polygons](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/). Drag or use the arrow keys to rotate it. Double-click or press Home to return to Sydney.
 - The original 3D portfolio template is from [JavaScript Mastery](https://github.com/adrianhajdin/3D_portfolio).
 - The island scene uses [Fox’s Islands](https://sketchfab.com/3d-models/foxs-islands-163b68e09fcc47618450150be7785907) by [nimzu](https://sketchfab.com/nimzuk), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - The [phoenix](https://sketchfab.com/3d-models/phoenix-bird-844ba0cf144a413ea92c779f18912042) and [fox](https://sketchfab.com/3d-models/fox-f372c04de44640fbb6a4f9e4e5845c78) models are from Sketchfab.

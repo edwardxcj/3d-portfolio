@@ -1,11 +1,16 @@
-import { WebGLRenderer } from "three";
+import { createArmDrag } from "./armDrag.js";
+import { ACESFilmicToneMapping, PCFSoftShadowMap, WebGLRenderer } from "three";
+import { homeAngles } from "./homeMotion.js";
 import { createOrbit } from "./orbit.js";
 import { createLabRobot } from "./armRig.js";
+import { loadArm } from "./xarm.js";
+import { loadHand } from "./xhand.js";
+import { roomLighting } from "./roomLighting.js";
 
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
 // Critically damped spring, integrated analytically for the current frame time.
-// Smooth the target first so the IK solution keeps both links rigid.
+// Smooth before converting cursor coordinates into joint rotations.
 function smooth(state, goal, rate, dt) {
   const offset = state.x - goal;
   const velocity = state.v + rate * offset;
@@ -24,7 +29,6 @@ export function trackArm({
   plate,
   canvas,
   pin,
-  sourceUrl,
   roomUrl,
   controls,
   onStation,
@@ -36,27 +40,38 @@ export function trackArm({
   const sx = { x: 0, v: 0 };
   const sy = { x: 0, v: 0 };
   const joints = {
-    shoulder: 0,
-    elbow: 0,
-    wrist: 0,
-    thumb: 0,
-    index: 0,
-    middle: 0,
-    ring: 0,
-    little: 0,
+    angles: homeAngles.slice(),
+    thumb: -1,
+    index: -1,
+    middle: -1,
+    ring: -1,
+    little: -1,
   };
-  const springs = Object.fromEntries(
-    Object.keys(joints).map((k) => [k, { x: 0, v: 0 }]),
-  );
   const speeds = { thumb: 16, index: 18, middle: 20, ring: 22, little: 24 };
+  const springs = Object.fromEntries(
+    Object.keys(speeds).map((k) => [k, { x: -1, v: 0 }]),
+  );
+  const arm = homeAngles.map((x) => ({ x, v: 0 }));
   let manual = null;
-  let pressedAt = 0;
-  let turning = false;
-  function setJoints(values) {
-    manual = values;
-    relax();
+  let dragArm, contact, placed;
+  let holdTimer,
+    holding = false;
+  function highlight(index) {
+    world.highlight(index);
+    schedule();
   }
-  let world, renderer, sizeObserver, visibilityObserver;
+  function setJoints(values) {
+    if (values) {
+      // A grip-only edit should keep the same view as the last direct drag.
+      values.dragged = Boolean(
+        placed || (manual?.dragged && values.angles === manual.angles),
+      );
+      placed = null;
+    }
+    manual = values;
+    schedule();
+  }
+  let world, renderer, lighting, sizeObserver, visibilityObserver;
   let frame = 0;
   let previous = 0;
   let visible = true;
@@ -70,7 +85,10 @@ export function trackArm({
     onStation,
     moveTo(active, dragging) {
       stage.toggleAttribute("data-orbit", active);
-      stage.toggleAttribute("data-dragging", dragging);
+      stage.toggleAttribute(
+        "data-dragging",
+        dragging || Boolean(contact?.moved),
+      );
       if (pin.disabled !== (active || dragging))
         pin.disabled = active || dragging;
     },
@@ -80,6 +98,7 @@ export function trackArm({
   function cleanup() {
     if (signal.aborted) return;
     listeners.abort();
+    clearTimeout(holdTimer);
     controls.current = null;
     stage.removeAttribute("data-orbit");
     stage.removeAttribute("data-dragging");
@@ -89,6 +108,7 @@ export function trackArm({
     sizeObserver?.disconnect();
     visibilityObserver?.disconnect();
     world?.dispose();
+    lighting?.dispose();
     renderer?.dispose();
     canvas.hidden = true;
     pin.style.removeProperty("transform");
@@ -125,26 +145,48 @@ export function trackArm({
     const x = smooth(sx, mouse.x, rate, dt);
     const y = smooth(sy, mouse.y, rate, dt);
     const { yaw, pitch, dragging } = orbit.update(dt);
-    const holding = !manual && heldPointer !== null && !dragging;
+
     const angle = reduced.matches
       ? yaw
       : smooth(spin, yaw, dragging ? 45 : 25, dt);
     if (angle !== yaw || spin.v) schedule();
-    const goal = holding ? 1 : clamp(-0.39 * x - 0.33 * y, -1, 0.56);
+    const goal = holding ? 1 : -1;
     // Give each digit its own damped drive. A power grip starts on the
     // little-finger side, then the thumb comes around the index.
     let moving = false;
-    for (const key in joints) {
-      const target = manual ? manual[key] : speeds[key] ? goal : 0;
+    for (const key in speeds) {
+      const target = manual ? manual[key] : goal;
       const spring = springs[key];
       if (reduced.matches) {
         spring.x = target;
         spring.v = 0;
-      } else smooth(spring, target, manual ? 24 : speeds[key] || 18, dt);
+      } else smooth(spring, target, manual ? 24 : speeds[key], dt);
       joints[key] = spring.x;
       if (spring.v !== 0 || spring.x !== target) moving = true;
     }
 
+    // While pressed, lock the current reach. Only direct drags can change it.
+    const targetAngles =
+      contact || holding
+        ? world.robot.degrees
+        : (manual?.angles ?? placed ?? world.motion.follow(x, y));
+    for (let i = 0; i < arm.length; i++) {
+      const spring = arm[i],
+        target = targetAngles[i];
+      if (reduced.matches || contact || holding) {
+        spring.x = target;
+        spring.v = 0;
+      } else {
+        // Limit the velocity of large slider jumps. A small follow adjustment
+        // can settle quickly without snapping the entire arm through a turn.
+        const span = i < 4 ? 24 : 33;
+        const goal = clamp(target, spring.x - span, spring.x + span);
+        smooth(spring, goal, manual ? 21 : 28, dt);
+      }
+      joints.angles[i] = spring.x;
+      if (spring.x !== target || spring.v) moving = true;
+    }
+    joints.lockView = Boolean(contact || placed || manual?.dragged);
     try {
       const marker = world.pose(x, y, joints.middle, angle, pitch, joints);
       renderer.render(world.scene, world.camera);
@@ -156,9 +198,9 @@ export function trackArm({
       canvas.hidden = false;
       // On phones the label sits below the hand at a fixed touch target.
       if (width > 680) {
-        const dx =
-          (clamp((marker.x - 972) * 0.49 + 26 * x, -32, 45) * width) / 1672;
-        const dy = (clamp((marker.y - 363) * 0.37, -60, 78) * width) / 1672;
+        // Follow the lower edge of the wrist housing, clear of the fingers.
+        const dx = (clamp(marker.x - 1002, -7, 88) * width) / 1672;
+        const dy = (clamp(marker.y - 353, -90, 108) * width) / 1672;
         pin.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
       } else {
         pin.style.removeProperty("transform");
@@ -175,32 +217,60 @@ export function trackArm({
     }
   }
 
-  function relax() {
-    orbit.release();
+  function release(event) {
+    if (event && event.pointerId !== heldPointer) return;
+    clearTimeout(holdTimer);
+    holding = false;
+    if (contact) {
+      dragArm.end();
+      contact = null;
+    }
+    orbit.release(event);
     heldPointer = null;
+    schedule();
+  }
+
+  function relax() {
+    release();
+    placed = null;
     mouse.x = mouse.y = 0;
     mouse.live = false;
     plate.style.removeProperty("--x");
     plate.style.removeProperty("--y");
-    schedule();
   }
 
   function follow(event) {
-    if (heldPointer !== null && event.pointerId !== heldPointer) return;
-    // A quick drag orbits. After a hold, keep the grasp and let the
-    // pointer steer the whole arm, including on touchscreens.
-    if (
-      heldPointer !== null &&
-      (manual || turning || event.timeStamp - pressedAt < 210) &&
-      orbit.move(event)
-    ) {
-      turning = true;
-      mouse.x = mouse.y = 0;
-      mouse.live = false;
+    if (heldPointer !== null) {
+      if (event.pointerId !== heldPointer) return;
+      if (contact) {
+        if (
+          !contact.moved &&
+          Math.hypot(event.clientX - contact.x, event.clientY - contact.y) < 4
+        )
+          return;
+        contact.moved = true;
+        clearTimeout(holdTimer);
+        dragArm.move(event);
+        const angles = world.robot.degrees.slice();
+        if (manual) {
+          manual.angles = angles;
+          manual.dragged = true;
+          controls.current?.onDrag?.(angles);
+        } else placed = angles;
+        schedule();
+      } else if (orbit.move(event)) {
+        clearTimeout(holdTimer);
+        holding = false;
+      }
       return;
     }
-    if (manual || reduced.matches) return;
-    if (event.pointerType === "touch" && event.pointerId !== heldPointer)
+    if (
+      manual ||
+      placed ||
+      reduced.matches ||
+      event.pointerType === "touch" ||
+      event.target.closest("button,a,input,.lab-controls")
+    )
       return;
     const rect = plate.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -236,32 +306,31 @@ export function trackArm({
     "pointerdown",
     (event) => {
       if (
+        !dragArm ||
+        heldPointer !== null ||
         event.button !== 0 ||
         !event.isPrimary ||
         event.target.closest("button,a,input,.lab-controls")
       )
         return;
       heldPointer = event.pointerId;
-      turning = false;
-      pressedAt = event.timeStamp;
       stage.setPointerCapture(heldPointer);
       orbit.start(event, width);
-      follow(event);
+      if (dragArm.start(event, canvas)) {
+        contact = { x: event.clientX, y: event.clientY, moved: false };
+      }
+      // Give a direct drag priority. Holding still closes the fingers,
+      // and the closed hand can then be carried to a new position.
+      if (!manual)
+        holdTimer = setTimeout(() => {
+          holding = true;
+          schedule();
+        }, 180);
       schedule();
     },
     { signal },
   );
-  window.addEventListener(
-    "pointerup",
-    (event) => {
-      if (event.pointerId !== heldPointer) return;
-      orbit.release(event);
-      if (event.pointerType === "touch") return relax();
-      heldPointer = null;
-      schedule();
-    },
-    { signal },
-  );
+  window.addEventListener("pointerup", release, { signal });
   stage.addEventListener(
     "pointerleave",
     () => {
@@ -269,14 +338,8 @@ export function trackArm({
     },
     { signal },
   );
-  stage.addEventListener(
-    "lostpointercapture",
-    (event) => {
-      if (event.pointerId === heldPointer) relax();
-    },
-    { signal },
-  );
-  stage.addEventListener("pointercancel", relax, { signal });
+  stage.addEventListener("lostpointercapture", release, { signal });
+  stage.addEventListener("pointercancel", release, { signal });
   window.addEventListener("blur", relax, { signal });
   reduced.addEventListener("change", relax, { signal });
   document.addEventListener(
@@ -288,14 +351,22 @@ export function trackArm({
     { signal },
   );
 
+  function updateLighting() {
+    lighting?.dispose();
+    lighting = roomLighting(renderer);
+    world.scene.environment = lighting.texture;
+  }
+
   // Decode detached images at their original dimensions. Using the responsive
   // DOM image directly can allocate a texture at its CSS width instead.
   async function initialize() {
-    const source = new Image();
     const room = new Image();
-    source.src = sourceUrl;
     room.src = roomUrl;
-    await Promise.all([source.decode(), room.decode()]);
+    const [armData, handData] = await Promise.all([
+      loadArm(signal),
+      loadHand("right", signal),
+      room.decode(),
+    ]);
     if (signal.aborted) return;
 
     renderer = new WebGLRenderer({
@@ -304,9 +375,33 @@ export function trackArm({
       powerPreference: "low-power",
       preserveDrawingBuffer: true,
     });
-    world = createLabRobot(source, room);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFSoftShadowMap;
+    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.89;
+    world = createLabRobot(room, armData, handData);
+    // Keep the reach on the model side of the hero, clear of the page copy.
+    dragArm = createArmDrag(
+      world.robot,
+      world.camera,
+      armData,
+      world.motion,
+      -0.19,
+    );
+    updateLighting();
     stage.setAttribute("data-interactive", "");
-    controls.current = { ...orbit, setJoints };
+    const api = {
+      ...orbit,
+      reset() {
+        relax();
+        orbit.reset();
+      },
+      angles: () => world.robot.degrees.slice(),
+      setJoints,
+      highlight,
+      limitAngle: world.motion.limitAngle,
+    };
+    controls.current = api;
     canvas.addEventListener(
       "webglcontextlost",
       (event) => {
@@ -328,7 +423,8 @@ export function trackArm({
       "webglcontextrestored",
       () => {
         lost = false;
-        controls.current = { ...orbit, setJoints };
+        updateLighting();
+        controls.current = api;
         stage.setAttribute("data-interactive", "");
         resize();
       },

@@ -273,6 +273,17 @@
   height: 100%;
   position: relative;
   pointer-events: auto;
+  cursor: grab;
+  touch-action: pinch-zoom;
+  user-select: none;
+}
+#cx-pages .planet-stage canvas[data-dragging] {
+  cursor: grabbing;
+}
+#cx-pages .planet-stage canvas:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 12px;
 }
 #cx-pages .planet-stage::before,
 #cx-pages .signal-fox::before {

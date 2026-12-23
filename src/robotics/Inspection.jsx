@@ -1,3 +1,4 @@
+import { createArmDrag } from "./armDrag.js";
 import { useEffect, useRef, useState } from "react";
 import {
   ACESFilmicToneMapping,
@@ -8,6 +9,8 @@ import {
 } from "three";
 import { roomLighting } from "./roomLighting";
 import { buildInspection } from "./inspectionRig";
+import { loadArm } from "./xarm.js";
+import { loadHand } from "./xhand.js";
 
 export default function Inspection() {
   const viewer = useRef(null);
@@ -19,6 +22,8 @@ export default function Inspection() {
 
   useEffect(() => {
     if (unavailable) return;
+    const controller = new AbortController();
+    const { signal } = controller;
     const area = viewer.current;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let renderer, lighting, rig, resizeObserver, visibilityObserver;
@@ -26,10 +31,11 @@ export default function Inspection() {
     let visible = true;
 
     function fail() {
-      setStatus("unavailable");
+      if (!signal.aborted) setStatus("unavailable");
     }
 
     function dispose() {
+      controller.abort();
       visible = false;
       controls.current = null;
       cancelAnimationFrame(frame);
@@ -47,7 +53,8 @@ export default function Inspection() {
       }
     }
 
-    let orbit, initial;
+    const initial = new Spherical(1, Math.PI / 2 - 0.17, -0.13);
+    const orbit = initial.clone();
     let angle = 0;
     let tilt = 0;
     let fingers = 0;
@@ -63,21 +70,18 @@ export default function Inspection() {
     function draw(now) {
       frame = 0;
       if (!visible || document.hidden) return;
-      const { camera, focus, scene } = rig;
+      const { camera, scene } = rig;
       const elapsed = Math.min(0.05, (now - previous) / 1000);
       const ease = reduced.matches ? 1 : 1 - Math.exp(-12 * elapsed);
       previous = now;
       orbit.theta += (initial.theta + angle - orbit.theta) * ease;
       orbit.phi += (initial.phi + tilt - orbit.phi) * ease;
-      // The extended fingers sweep toward the near edge in overhead views.
-      const turn = orbit.theta - initial.theta;
-      const elevation = Math.abs(orbit.phi - initial.phi);
-      orbit.radius =
-        initial.radius * (1 + 0.045 * (1 - Math.cos(turn)) + 0.34 * elevation);
-      camera.position.setFromSpherical(orbit).add(focus);
-      camera.lookAt(focus);
+      if (Math.abs(initial.theta + angle - orbit.theta) < 0.0001)
+        orbit.theta = initial.theta + angle;
+      if (Math.abs(initial.phi + tilt - orbit.phi) < 0.0001)
+        orbit.phi = initial.phi + tilt;
       fingers += (target - fingers) * ease;
-      rig.update(reduced.matches ? 0 : now / 1000, fingers);
+      rig.update(reduced.matches ? 0 : now / 1000, fingers, orbit);
       renderer.render(scene, camera);
       if (!reduced.matches) schedule();
     }
@@ -91,7 +95,12 @@ export default function Inspection() {
       schedule();
     }
 
-    try {
+    async function initialize() {
+      const [arm, hand] = await Promise.all([
+        loadArm(signal),
+        loadHand("right", signal),
+      ]);
+      if (signal.aborted) return;
       renderer = new WebGLRenderer({
         antialias: true,
         alpha: true,
@@ -103,18 +112,13 @@ export default function Inspection() {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = PCFSoftShadowMap;
       lighting = roomLighting(renderer);
-      rig = buildInspection();
+      rig = buildInspection(arm, hand);
       rig.scene.environment = lighting.texture;
-      initial = new Spherical().setFromVector3(
-        rig.camera.position.clone().sub(rig.focus),
-      );
-      initial.theta += 0.39;
-      orbit = initial.clone();
       const canvas = renderer.domElement;
       canvas.setAttribute("role", "img");
       canvas.setAttribute(
         "aria-label",
-        "3D model of a robotic arm with a five-fingered hand",
+        "xArm 7 with a right XHAND 1. Drag the arm to move it, or the background to rotate.",
       );
       canvas.addEventListener("webglcontextlost", fail);
       area.append(canvas);
@@ -127,7 +131,22 @@ export default function Inspection() {
       visibilityObserver.observe(area);
       document.addEventListener("visibilitychange", schedule);
       reduced.addEventListener("change", schedule);
+      const armDrag = createArmDrag(rig.robot, rig.camera, arm);
       controls.current = {
+        start(event) {
+          return armDrag.start(event, canvas);
+        },
+        move(event) {
+          armDrag.move(event);
+          schedule();
+        },
+        end: armDrag.end,
+        reset() {
+          armDrag.reset();
+          rig.resetView();
+          angle = tilt = target = 0;
+          schedule();
+        },
         turn(horizontal, vertical = 0) {
           angle += horizontal;
           tilt = MathUtils.clamp(tilt + vertical, -0.75, 0.095);
@@ -140,22 +159,33 @@ export default function Inspection() {
       };
       resize();
       setStatus("ready");
-    } catch {
-      fail();
     }
 
+    initialize().catch(fail);
     return dispose;
   }, [unavailable]);
 
   function startDrag(event) {
-    if (!controls.current || drag.current || event.button !== 0) return;
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (
+      !controls.current ||
+      drag.current ||
+      !event.isPrimary ||
+      event.button !== 0
+    )
+      return;
+    drag.current = {
+      arm: controls.current.start(event),
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
   function move(event) {
     const point = drag.current;
     if (!point || point.id !== event.pointerId) return;
+    if (point.arm) return controls.current?.move(event);
     controls.current?.turn(
       ((point.x - event.clientX) * 5.6) / event.currentTarget.clientWidth,
       ((point.y - event.clientY) * 2.4) / event.currentTarget.clientHeight,
@@ -171,7 +201,9 @@ export default function Inspection() {
         ref={viewer}
         onPointerDown={startDrag}
         onPointerMove={move}
-        onLostPointerCapture={() => {
+        onLostPointerCapture={(event) => {
+          if (drag.current?.id !== event.pointerId) return;
+          controls.current?.end();
           drag.current = null;
         }}
       >
@@ -192,7 +224,7 @@ export default function Inspection() {
         >
           ↶
         </button>
-        <span className="lab-drag">Drag to rotate</span>
+        <span className="lab-drag">Drag arm to move</span>
         <button
           type="button"
           className="lab-rotate cursor-interaction"
@@ -219,6 +251,18 @@ export default function Inspection() {
           />
         </label>
         <output aria-hidden="true">{grip}%</output>
+        <button
+          className="lab-rotate"
+          type="button"
+          aria-label="Reset arm pose"
+          title="Reset arm pose"
+          onClick={() => {
+            controls.current?.reset();
+            setGrip(0);
+          }}
+        >
+          ⟲
+        </button>
       </div>
     </div>
   );

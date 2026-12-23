@@ -75,8 +75,7 @@
   font-weight: 500;
   letter-spacing: 0.06em;
 }
-#cx-pages .xhand-meta span span,
-#cx-pages .xhand-actions span {
+#cx-pages .xhand-meta span span {
   color: #95b1ba;
 }
 #cx-pages .xhand-meta div {
@@ -103,12 +102,21 @@
 #cx-pages .xhand-viewer [aria-pressed="true"] {
   color: var(--signal);
 }
+#cx-pages .xhand-meta .xhand-reset {
+  min-width: 38px;
+  margin-left: auto;
+}
 #cx-pages .xhand-actions button:first-child {
   width: 2em;
   min-width: 2em;
   color: var(--signal);
 }
-#cx-pages .xhand-actions span {
+#cx-pages .xhand-actions .xhand-focus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  white-space: nowrap;
   margin-left: auto;
 }
 @container studio (max-width:1000px) {
@@ -117,9 +125,6 @@
   }
   #cx-pages .xhand-actions {
     justify-content: center;
-  }
-  #cx-pages .xhand-actions span {
-    display: none;
   }
 }
 @container studio (max-width:720px) {
@@ -134,6 +139,24 @@
     min-width: 44px;
   }
   #cx-pages .xhand-actions {
-    gap: 4cqw;
+    gap: min(3.2cqw, 13px);
+  }
+}
+
+#cx-pages .xhand-error {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  padding: 0.4em;
+  background: #030a0e;
+}
+#cx-pages .xhand-meta [aria-busy="true"] button {
+  cursor: progress;
+}
+@container studio (max-width: 365px) {
+  #cx-pages .xhand-actions,
+  #cx-pages .xhand-meta,
+  #cx-pages .xhand-meta div {
+    gap: 1.5cqw;
   }
 }
