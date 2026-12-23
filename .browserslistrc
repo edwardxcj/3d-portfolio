@@ -1,0 +1,3 @@
+defaults
+# Keep the WebKit clip-path prefix for the angled controls.
+safari >= 13
