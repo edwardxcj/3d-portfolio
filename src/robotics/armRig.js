@@ -1,5 +1,5 @@
 import * as T from "three";
-import { buildHeroHand } from "./hand.js";
+import { createHand } from "./hand.js";
 import { solveIK } from "./solveIK.js";
 import { casingMaterial, mountTurntable } from "./turntable.js";
 
@@ -147,9 +147,6 @@ export function createLabRobot(source, empty) {
     mesh.position.copy(point(parent, x, y, z));
     parent.add(mesh);
     return mesh;
-  }
-  function joint(parent, x, y, z, r) {
-    return add(parent, new T.SphereGeometry(r, 24, 16), rubber, x, y, z - 6);
   }
   function rotor(parent, x, y, z, r, len) {
     const b = add(
@@ -573,17 +570,23 @@ export function createLabRobot(source, empty) {
     91,
     14,
   );
-  shell(
-    wrist,
-    "M890 316 L908 315 L922 300 Q948 291 966 312 Q988 337 961 376 L925 368 L885 350 Z",
-    132,
-    58,
-    10,
+  // Fit the wrist axis to the angled bearing. The four knuckles
+  // run along the transverse axis and are not coplanar on screen.
+  const { root: hand, pose: poseHand } = createHand();
+  const transverse = new T.Vector3(0.845, -0.19, 0.5).normalize();
+  const axis = new T.Vector3(0.55, 0.5, -0.665).normalize();
+  const back = new T.Vector3().crossVectors(transverse, axis).normalize();
+  transverse.crossVectors(axis, back);
+  hand.quaternion.setFromRotationMatrix(
+    new T.Matrix4().makeBasis(transverse, axis, back),
   );
-  const poseHand = buildHeroHand(wrist, shell, pivot, joint);
+  const mount = hand.quaternion.clone();
+  hand.position.copy(point(wrist, 910, 344, 111));
+  hand.name = "hero-palm";
+  wrist.add(hand);
   const anchor = point(wrist, 972, 363, 135);
   const marker = new T.Vector3();
-  function pose(x, y, curl, yaw = 0, pitch = 0) {
+  function pose(x, y, curl, yaw = 0, pitch = 0, joints) {
     // Orbit about the centre of the whole arm, not the servo. This keeps
     // the fingertips in-frame and leaves room for the introduction on the left.
     const angle = yaw % (2 * Math.PI),
@@ -608,6 +611,15 @@ export function createLabRobot(source, empty) {
     x *= 1 - 0.58 * turn;
     y = y * (1 - 0.6 * turn) - 0.34 * side * side - 0.11 * Math.max(y, 0) ** 2;
     const a = solveIK(x, y);
+    // The elbow counterbalances the shoulder so the fingertips clear
+    // the bench. The wrist rotates about the actual coupling axis.
+    if (joints) {
+      a.shoulder += joints.shoulder ?? 0;
+      a.elbow += (joints.elbow ?? 0) - 0.76 * (joints.shoulder ?? 0);
+      a.wrist -= (joints.elbow ?? 0) + 0.24 * (joints.shoulder ?? 0);
+    }
+    hand.quaternion.copy(mount);
+    hand.rotateY((joints?.wrist ?? 0) + 0.085 * x + 0.045 * y);
     shoulder.rotation.set(0.008 * y, -0.018 * x, a.shoulder, "ZYX");
     elbow.rotation.set(0.029 * y, 0.024 * x, a.elbow, "ZYX");
     wrist.rotation.set(
@@ -616,7 +628,7 @@ export function createLabRobot(source, empty) {
       a.wrist + 0.076 * Math.max(y, 0) * frontWindow,
       "ZYX",
     );
-    poseHand(curl, x);
+    poseHand(curl, x, joints);
     cursor.set(
       x,
       y,

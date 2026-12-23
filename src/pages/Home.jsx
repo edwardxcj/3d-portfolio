@@ -9,7 +9,8 @@ import {
 import { Link } from "react-router-dom";
 
 import { projects } from "../constants";
-import arm from "../assets/lab/arm.jpg";
+import rest from "../assets/lab/rest.webp";
+import ArmControls from "../robotics/ArmControls";
 import room from "../assets/lab/room.jpg";
 import "../robotics/lab.css";
 
@@ -19,6 +20,12 @@ const stations = [null, "About", "Projects", "Contact"];
 function Home() {
   const [station, setStation] = useState(0);
   const controls = useRef(null);
+  const opener = useRef(null);
+  const [manual, setManual] = useState(false);
+  const closeControls = useCallback(() => {
+    setManual(false);
+    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+  }, []);
   const destination = stations[station];
   const [selected, select] = useState(null);
   const stage = useRef(null);
@@ -40,7 +47,7 @@ function Home() {
     let cleanup;
 
     function fitTitle() {
-      if (disposed) return;
+      if (disposed || !heading.offsetWidth) return;
       heading.style.transform = "";
       const range = document.createRange();
       range.selectNodeContents(heading);
@@ -57,12 +64,16 @@ function Home() {
 
     const observer = new ResizeObserver(fitTitle);
     observer.observe(scope);
+    observer.observe(heading);
     document.fonts.ready.then(fitTitle);
 
     // The inert Projects iframe only needs the exact resting pose, not another GPU context.
     if (window.parent === window) {
-      import("../robotics/trackArm")
-        .then(({ trackArm }) => {
+      Promise.all([
+        import("../robotics/trackArm"),
+        import("../assets/lab/arm.jpg"),
+      ])
+        .then(([{ trackArm }, { default: arm }]) => {
           if (disposed) return;
           cleanup = trackArm({
             stage: scope,
@@ -100,6 +111,12 @@ function Home() {
 
   useEffect(() => {
     function key(event) {
+      if (event.key === "Escape") {
+        if (manual) closeControls();
+        controls.current?.reset();
+        select(null);
+        return;
+      }
       if (
         event.target.matches("input, textarea, select") ||
         event.altKey ||
@@ -107,10 +124,6 @@ function Home() {
         event.metaKey
       )
         return;
-      if (event.key === "Escape") {
-        controls.current?.reset();
-        select(null);
-      }
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
         navigate(event.key === "ArrowRight" ? 1 : -1);
@@ -118,7 +131,7 @@ function Home() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [navigate]);
+  }, [navigate, manual, closeControls]);
 
   function reportReady() {
     if (window.parent !== window) {
@@ -140,7 +153,7 @@ function Home() {
       >
         <div className="lab-plate" aria-hidden="true" ref={plate}>
           <img
-            src={arm}
+            src={rest}
             alt=""
             width="1672"
             height="941"
@@ -169,6 +182,7 @@ function Home() {
             aria-label="Changjian Xiong, home"
             onClick={() => {
               controls.current?.reset();
+              setManual(false);
               select(null);
             }}
           >
@@ -185,25 +199,49 @@ function Home() {
           {!exploring ? (
             <div className="lab-opening">
               <div className="lab-touch" aria-hidden="true" />
-              <div className="lab-overview">
+              <div className="lab-overview" hidden={manual}>
                 <h1 ref={name}>Changjian Xiong</h1>
                 <p className="lab-role">
                   Software developer &amp; Teaching Assistant
                 </p>
                 <div className="lab-dash" aria-hidden="true" />
-                <p className="lab-line">Code meets the physical world.</p>
-                <button
-                  type="button"
-                  className="lab-launch"
-                  onClick={() => select(0)}
-                >
-                  Explore projects
-                  <svg viewBox="0 0 28 18" aria-hidden="true">
-                    <path d="M1 9h24m-8-8 8 8-8 8" />
-                  </svg>
-                </button>
+                <p className="lab-line">AI meets the physical world.</p>
+                <div className="lab-actions">
+                  <button
+                    type="button"
+                    className="lab-launch"
+                    onClick={() => select(0)}
+                  >
+                    Explore projects
+                    <svg viewBox="0 0 28 18" aria-hidden="true">
+                      <path d="M1 9h24m-8-8 8 8-8 8" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="lab-adjust"
+                    ref={opener}
+                    onClick={() => setManual(true)}
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 20 20"
+                      aria-hidden="true"
+                    >
+                      <path d="M1 6h4m4 0h10M1 14h10m4 0h4" />
+                      <circle cx="7" cy="6" r="2" />
+                      <circle cx="13" cy="14" r="2" />
+                    </svg>
+                    Arm controls
+                  </button>
+                </div>
               </div>
+              {manual && (
+                <ArmControls controls={controls} onClose={closeControls} />
+              )}
               <button
+                hidden={manual}
                 ref={pin}
                 type="button"
                 className="lab-pin"

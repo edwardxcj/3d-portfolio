@@ -1,14 +1,11 @@
-import backdrop from "../assets/lab/arm.jpg";
+import XHandViewer from "../robotics/XHandViewer";
 import CTA from "../components/CTA";
 import ProjectPreview from "../components/ProjectPreview";
 import { projects } from "../constants";
 
 export default function Projects() {
   return (
-    <section
-      className="work-page page-inset"
-      style={{ "--scene-image": "url(" + backdrop + ")" }}
-    >
+    <section className="work-page page-inset">
       <div className="work-intro">
         <h1>Projects &amp; Research</h1>
         <div className="signal-rule" />
@@ -52,6 +49,8 @@ export default function Projects() {
               </div>
             )}
           </div>
+          {project.milestones && <XHandViewer />}
+
           {project.preview && (
             <div className="live-view">
               <ProjectPreview name={project.name} preview={project.preview} />
