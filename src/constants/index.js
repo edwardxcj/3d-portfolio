@@ -2,6 +2,7 @@ import { contact, github, linkedin } from "../assets/icons";
 import zeroNetSignIn from "../assets/projects/zeronet-preview.svg";
 import jobWinPreview from "../assets/projects/jobwin-preview.svg";
 import starPavilionPreview from "../assets/projects/star-pavilion-preview.svg";
+import vermilionNightPreview from "../assets/projects/vermilion-night-preview.svg";
 import crownPreview from "../assets/projects/crown-preview.svg";
 import portfolioPreview from "../assets/projects/portfolio-preview.svg";
 
@@ -157,6 +158,13 @@ export const projects = [
       siteUrl: "https://guanxingge-ai.netlify.app/",
       source: starPavilionPreview,
       alt: "Star Pavilion’s brass orrery surrounding a black globe marked with constellations",
+      width: 1440,
+      height: 810,
+    },
+    listingPreview: {
+      siteUrl: "https://guanxingge-ai.netlify.app/?edition=lacquer#home",
+      source: vermilionNightPreview,
+      alt: "Star Pavilion’s Vermilion Night theme with a red sphere encircled by gold brushstrokes",
       width: 1440,
       height: 810,
     },
