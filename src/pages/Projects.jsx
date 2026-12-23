@@ -28,7 +28,7 @@ export default function Projects() {
         </p>
       </header>
 
-      {projects.map((project, index) => (
+      {projects.map(({ preview, listingPreview = preview, ...project }, index) => (
         <article
           key={project.id}
           id={project.id}
@@ -60,7 +60,7 @@ export default function Projects() {
                     <path d={showNotes ? "M2 8h12" : "M2 8h12M8 2v12"} />
                   </svg>
                 </button>
-              ) : project.preview.siteUrl === "/" ? (
+              ) : listingPreview.siteUrl === "/" ? (
                 <Link className="work-action" to="/">
                   View homepage
                   <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -70,7 +70,7 @@ export default function Projects() {
               ) : (
                 <a
                   className="work-action"
-                  href={project.preview.siteUrl}
+                  href={listingPreview.siteUrl}
                   aria-label={`Visit site for ${project.name}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -98,9 +98,9 @@ export default function Projects() {
             <div className="live-view">
               <div className="preview-caption" aria-hidden="true">
                 <span />
-                {new URL(project.preview.siteUrl, window.location.origin).hostname}
+                {new URL(listingPreview.siteUrl, window.location.origin).hostname}
               </div>
-              <ProjectPreview name={project.name} preview={project.preview} />
+              <ProjectPreview name={project.name} preview={listingPreview} />
             </div>
           )}
         </article>
