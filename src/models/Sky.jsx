@@ -1,4 +1,5 @@
 import { useGLTF } from "@react-three/drei";
+import PropTypes from "prop-types";
 import skyScene from "../assets/3d/sky.glb";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -18,6 +19,10 @@ const Sky = ({ isRotating }) => {
       <primitive object={sky.scene} />
     </mesh>
   );
+};
+
+Sky.propTypes = {
+  isRotating: PropTypes.bool.isRequired,
 };
 
 export default Sky;

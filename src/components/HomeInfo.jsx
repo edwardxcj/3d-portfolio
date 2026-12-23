@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 
 const destinations = {
@@ -41,6 +42,10 @@ const HomeInfo = ({ currentStage }) => {
       ) : null}
     </div>
   );
+};
+
+HomeInfo.propTypes = {
+  currentStage: PropTypes.oneOf([0, 1, 2, 3, 4]),
 };
 
 export default HomeInfo;

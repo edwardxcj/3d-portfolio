@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { Component, Suspense, useEffect, useState } from "react";
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
@@ -42,3 +43,11 @@ export default function OptionalScene({ children, onUnavailable }) {
     </SceneBoundary>
   );
 }
+
+const sceneProps = {
+  children: PropTypes.node.isRequired,
+  onUnavailable: PropTypes.func,
+};
+
+SceneBoundary.propTypes = sceneProps;
+OptionalScene.propTypes = sceneProps;
