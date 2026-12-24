@@ -10,7 +10,7 @@ import {
 } from "three";
 import { createArmDrag } from "../src/robotics/armDrag.js";
 import { createArmMotion } from "../src/robotics/armMotion.js";
-import { homeAngles, jointRanges } from "../src/robotics/homeMotion.js";
+import { homeAngles, jointRanges, previewMotion } from "../src/robotics/homeMotion.js";
 import { assembleArm } from "../src/robotics/xarm.js";
 import { poseAngles } from "../src/robotics/xhand.js";
 
@@ -21,6 +21,31 @@ const arm = model("xarm/xarm7");
 const right = model("xhand/right");
 const rect = { left: 120, top: 45, width: 800, height: 600 };
 const canvas = { getBoundingClientRect: () => rect };
+
+test("The automated homepage preview closes, reopens and loops within arm limits", () => {
+  const motion = createArmMotion(arm);
+  const start = previewMotion(0);
+  let previous = start;
+  for (let frame = 0; frame <= 480; frame++) {
+    const sample = previewMotion(frame / 60);
+    for (const key of ["x", "y", "grip"]) {
+      assert.ok(Math.abs(sample[key]) <= 1);
+      assert.ok(Math.abs(sample[key] - previous[key]) < 0.05);
+    }
+    const pose = motion.follow(sample.x, sample.y);
+    assert.ok(motion.clear(pose));
+    pose.forEach((angle, i) => {
+      const [min, max] = jointRanges[i];
+      assert.ok(angle >= min && angle <= max);
+    });
+    previous = sample;
+  }
+  assert.equal(start.grip, -1);
+  assert.ok(previewMotion(4).grip > 0.8);
+  for (const key of ["x", "y", "grip"]) {
+    assert.ok(Math.abs(previous[key] - start[key]) < 1e-8);
+  }
+});
 
 for (const camera of [
   new PerspectiveCamera(32, rect.width / rect.height, 0.01, 10),

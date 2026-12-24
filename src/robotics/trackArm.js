@@ -1,6 +1,6 @@
 import { createArmDrag } from "./armDrag.js";
 import { ACESFilmicToneMapping, PCFSoftShadowMap, WebGLRenderer } from "three";
-import { homeAngles } from "./homeMotion.js";
+import { homeAngles, previewMotion } from "./homeMotion.js";
 import { createOrbit } from "./orbit.js";
 import { createLabRobot } from "./armRig.js";
 import { loadArm } from "./xarm.js";
@@ -32,6 +32,7 @@ export function trackArm({
   roomUrl,
   controls,
   onStation,
+  preview = false,
 }) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const listeners = new AbortController();
@@ -74,6 +75,8 @@ export function trackArm({
   let world, renderer, lighting, sizeObserver, visibilityObserver;
   let frame = 0;
   let previous = 0;
+  let elapsed = 0;
+  let playing = false;
   let visible = true;
   let lost = false;
   let heldPointer = null;
@@ -139,25 +142,40 @@ export function trackArm({
   function step(now) {
     frame = 0;
     if (signal.aborted || !visible || lost || document.hidden) return;
-    const dt = previous ? clamp((now - previous) / 1000, 0.002, 0.05) : 1 / 60;
+    // The thumbnail needs neither a full-size canvas nor display-rate shadows.
+    if (playing && previous && now - previous < 32) {
+      schedule();
+      return;
+    }
+    // A resize or context restore can redraw a paused preview. Keep both
+    // the motion clock and every spring frozen at the last displayed pose.
+    const paused = preview && !playing;
+    const dt = paused
+      ? 0
+      : previous
+        ? clamp((now - previous) / 1000, 0.002, 0.05)
+        : 1 / 60;
     previous = now;
+    if (playing) elapsed += dt;
+    const demo = preview ? previewMotion(elapsed) : null;
     const rate = mouse.live ? 18 : 12.5;
-    const x = smooth(sx, mouse.x, rate, dt);
-    const y = smooth(sy, mouse.y, rate, dt);
+    const x = demo?.x ?? smooth(sx, mouse.x, rate, dt);
+    const y = demo?.y ?? smooth(sy, mouse.y, rate, dt);
     const { yaw, pitch, dragging } = orbit.update(dt);
 
-    const angle = reduced.matches
+    const instant = reduced.matches && !preview;
+    const angle = instant
       ? yaw
       : smooth(spin, yaw, dragging ? 45 : 25, dt);
     if (angle !== yaw || spin.v) schedule();
-    const goal = holding ? 1 : -1;
+    const goal = demo?.grip ?? (holding ? 1 : -1);
     // Give each digit its own damped drive. A power grip starts on the
     // little-finger side, then the thumb comes around the index.
-    let moving = false;
+    let moving = playing;
     for (const key in speeds) {
       const target = manual ? manual[key] : goal;
       const spring = springs[key];
-      if (reduced.matches) {
+      if (instant) {
         spring.x = target;
         spring.v = 0;
       } else smooth(spring, target, manual ? 24 : speeds[key], dt);
@@ -173,7 +191,7 @@ export function trackArm({
     for (let i = 0; i < arm.length; i++) {
       const spring = arm[i],
         target = targetAngles[i];
-      if (reduced.matches || contact || holding) {
+      if (instant || contact || holding) {
         spring.x = target;
         spring.v = 0;
       } else {
@@ -210,7 +228,7 @@ export function trackArm({
       return;
     }
 
-    if (sx.v || sy.v || moving || x !== mouse.x || y !== mouse.y) {
+    if (!paused && (sx.v || sy.v || moving || x !== mouse.x || y !== mouse.y)) {
       schedule();
     } else if (!frame) {
       previous = 0;
@@ -293,13 +311,54 @@ export function trackArm({
     // Match the same cover crop as the fallback image, independently of DPR.
     const density = Math.min(2, window.devicePixelRatio || 1);
     const desired = Math.max(width, (rect.height * 1672) / 941) * density;
-    const pixels = Math.round(clamp(desired, 840, 2560));
+    const pixels = Math.round(clamp(desired, 840, preview ? 1080 : 2560));
     if (canvas.width !== pixels)
       renderer.setSize(pixels, Math.round((pixels * 941) / 1672), false);
     schedule();
   }
 
   canvas.hidden = true;
+  if (preview) {
+    const effects = plate.querySelectorAll(".lab-lights, .lab-dust i");
+    signal.addEventListener("abort", () => {
+      for (const effect of effects)
+        effect.style.removeProperty("animation-play-state");
+    });
+    const play = (active) => {
+      playing = active;
+      previous = 0;
+      for (const effect of effects)
+        effect.style.animationPlayState = active ? "running" : "paused";
+      schedule();
+    };
+    play(!reduced.matches);
+    reduced.addEventListener("change", () => play(!reduced.matches), { signal });
+    window.addEventListener(
+      "message",
+      ({ source, origin, data }) => {
+        if (
+          source === window.parent &&
+          origin === window.location.origin &&
+          data?.type === "preview-playback" &&
+          typeof data.playing === "boolean"
+        )
+          play(data.playing);
+      },
+      { signal },
+    );
+    // The dynamic import can finish after the parent iframe's load event.
+    window.parent.postMessage(
+      { type: "preview-playback-request", id: "portfolio" },
+      window.location.origin,
+    );
+    window.addEventListener(
+      "pagehide",
+      (event) => {
+        if (!event.persisted) cleanup();
+      },
+      { signal },
+    );
+  }
   stage.addEventListener("pointerenter", follow, { signal });
   stage.addEventListener("pointermove", follow, { signal, passive: true });
   stage.addEventListener(
@@ -341,7 +400,7 @@ export function trackArm({
   stage.addEventListener("lostpointercapture", release, { signal });
   stage.addEventListener("pointercancel", release, { signal });
   window.addEventListener("blur", relax, { signal });
-  reduced.addEventListener("change", relax, { signal });
+  if (!preview) reduced.addEventListener("change", relax, { signal });
   document.addEventListener(
     "visibilitychange",
     () => {

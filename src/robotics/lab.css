@@ -499,33 +499,6 @@
 #cx-arm-lab .lab-media {
   min-width: 0;
 }
-#cx-arm-lab .lab-preview {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  box-shadow: 0 18px 55px #0005;
-  border: 1px solid #a1e1f32e;
-}
-#cx-arm-lab .lab-preview img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-#cx-arm-lab .lab-preview span {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  background: var(--signal);
-  display: grid;
-  place-items: center;
-  color: var(--night);
-  width: 38px;
-  height: 38px;
-  font-size: 20px;
-}
-#cx-arm-lab .lab-preview:hover {
-  filter: brightness(1.11);
-}
 #cx-arm-lab .lab-simulator {
   position: relative;
   isolation: isolate;
@@ -823,9 +796,6 @@
 }
 #cx-arm-lab .lab-stage[data-screen="home"] {
   grid-template-rows: auto 1fr auto;
-}
-#cx-arm-lab .lab-preview {
-  width: 100%;
 }
 #cx-arm-lab .lab-plate img {
   max-width: none;

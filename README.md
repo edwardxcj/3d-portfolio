@@ -31,6 +31,19 @@ Open **Arm controls** to adjust the seven joints and the grip, or choose **Finge
 
 The portfolio preview and **View homepage** open the robotic arm. The earlier [island scene](https://changjianxiong.com/island) remains available separately.
 
+### Website previews
+
+On **Projects** and in the homepage carousel, select a preview to open its website. **Live** windows load ZeroNet’s public Explore and Home pages, CRWN’s storefront and shop, or the portfolio’s own 3D homepage. Pause stops page rotation or the local animation. The double arrow switches between pages. Previews unload when out of view and start paused if the visitor prefers reduced motion.
+
+JobWin and Star Pavilion block third-party frames. Their **Demo** windows run isolated, read-only excerpts of the published sites. Job listings are samples from the JobWin build. Star Pavilion uses Vermilion Night on Projects and Onyx in the carousel. Only these demos need refreshing when the source sites change. From a matching trusted build of each site, run
+
+```sh
+python3 scripts/jobwin-preview.py /path/to/JobWinGlobal/dist/index.html
+node scripts/star-pavilion-preview.mjs /path/to/guanxingge-ai
+```
+
+Review the generated files under `public/previews/` and include them with the portfolio build. The JobWin script expects its SVG map release and corresponding `dist/night/` assets.
+
 The site uses React and React Router, with Three.js and React Three Fiber for the 3D scenes, Tailwind CSS for styling, and Vite for the development server and production build.
 
 ## Interactive xArm 7 and XHAND 1
