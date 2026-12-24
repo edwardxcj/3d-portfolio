@@ -33,16 +33,14 @@ The portfolio preview and **View homepage** open the robotic arm. The earlier [i
 
 ### Website previews
 
-On **Projects** and in the homepage carousel, select a preview to open its website. **Live** windows load ZeroNet’s public Explore and Home pages, CRWN’s storefront and shop, or the portfolio’s own 3D homepage. Pause stops page rotation or the local animation. The double arrow switches between pages. Previews unload when out of view and start paused if the visitor prefers reduced motion.
+The Projects page and homepage carousel load previews as they scroll into view. Select a preview to open the full site. Use the pause button to stop the animation or page rotation. Previews respect reduced motion and unload when they leave the screen.
 
-JobWin and Star Pavilion block third-party frames. Their **Demo** windows run isolated, read-only excerpts of the published sites. Job listings are samples from the JobWin build. Star Pavilion uses Vermilion Night on Projects and Onyx in the carousel. Only these demos need refreshing when the source sites change. From a matching trusted build of each site, run
+- JobWin cycles through its homepage, current job listings and interactive globe.
+- Star Pavilion shows Vermilion Night on Projects and Onyx in the carousel.
+- ZeroNet alternates between Explore and Home. CRWN Clothing switches between the storefront and shop. Use the double arrow to change pages.
+- The portfolio runs its own interactive 3D homepage in preview mode.
 
-```sh
-python3 scripts/jobwin-preview.py /path/to/JobWinGlobal/dist/index.html
-node scripts/star-pavilion-preview.mjs /path/to/guanxingge-ai
-```
-
-Review the generated files under `public/previews/` and include them with the portfolio build. The JobWin script expects its SVG map release and corresponding `dist/night/` assets.
+JobWin and Star Pavilion serve read-only views from their own `/portfolio/` paths. Their frame policies allow only `https://changjianxiong.com` and `https://www.changjianxiong.com`. The parent verifies the sending window, origin and project before displaying a live frame. Local and staging builds link to the sites directly. Updates to either site ship with its own deployment.
 
 The site uses React and React Router, with Three.js and React Three Fiber for the 3D scenes, Tailwind CSS for styling, and Vite for the development server and production build.
 
