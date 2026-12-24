@@ -130,7 +130,7 @@ export const projects = [
     repository: "https://github.com/edwardxcj/JobWinGlobal",
     preview: {
       siteUrl: "https://www.jobwinglobal.com/",
-      demo: "/previews/jobwin/index.html",
+      embed: "/portfolio/",
       width: 1512,
       height: 861,
     },
@@ -147,13 +147,13 @@ export const projects = [
     repository: "https://github.com/edwardxcj/guanxingge-ai",
     preview: {
       siteUrl: "https://guanxingge-ai.netlify.app/",
-      demo: "/previews/star-pavilion/onyx.html",
+      embed: "/portfolio/?edition=onyx#home",
       width: 1440,
       height: 810,
     },
     listingPreview: {
       siteUrl: "https://guanxingge-ai.netlify.app/?edition=lacquer#home",
-      demo: "/previews/star-pavilion/index.html",
+      embed: "/portfolio/?edition=lacquer#home",
       width: 1440,
       height: 810,
     },

@@ -1,6 +1,7 @@
 import PropTypes from "prop-types";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { portfolioFrame, previewMessage } from "./previewFrame";
 import "./ProjectPreview.css";
 
 const cycleMs = 6000;
@@ -47,47 +48,44 @@ function usePlayback() {
 }
 
 export default function ProjectPreview({ id, name, preview, onHome }) {
-  const { siteUrl, demo, scene, views, width, height } = preview;
+  const { siteUrl, embed, scene, views, width, height } = preview;
   const viewport = useRef(null);
-  const local = useRef(null);
+  const frame = useRef(null);
   const scale = useViewport(viewport, width);
-  const active = scale > 0;
+  const source = embed ? portfolioFrame(siteUrl, embed, window.location.origin) : scene;
+  const restricted = embed && !source;
+  const active = scale > 0 && !restricted;
   const [playing, setPlaying] = usePlayback();
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const sources = views ? views.map(path => new URL(path, siteUrl).href) : [demo || scene];
+  const sources = views ? views.map(path => new URL(path, siteUrl).href) : [source];
   const ready = loaded.includes(index);
   const canSwitch = views && loaded.length === views.length;
   const target = views ? sources[index] : siteUrl;
   const website = new URL(target, window.location.href);
 
-  // The two site-specific demos run without origin privileges. Only the
-  // portfolio uses a trusted same-origin document to load its own 3D models.
+  // A frame load can also mean the browser blocked embedding. Wait for a
+  // first-render message from this exact window before showing the preview.
+  const origin = website.origin;
   useLayoutEffect(() => {
     if (!active || views) return;
-    const send = () => local.current?.contentWindow?.postMessage(
-      { type: "preview-playback", playing },
-      scene ? window.location.origin : "*",
+    const send = () => frame.current?.contentWindow?.postMessage(
+      { type: "preview-playback", playing }, origin,
     );
     function receive(event) {
-      if (event.source !== local.current?.contentWindow ||
-          event.origin !== (scene ? window.location.origin : "null")) return;
-      const data = event.data;
-      if (scene && data?.type === "preview-playback-request") {
-        send();
-      } else if (scene ? data?.type === "portfolio-scene-ready"
-                       : data?.type === "preview-ready" && data.id === id) {
+      const message = previewMessage(event, frame.current?.contentWindow, origin, id, scene);
+      if (message === "ready") {
         setLoaded([0]);
         setFailed(false);
-        send();
       }
+      if (message) send();
     }
     window.addEventListener("message", receive);
-    send();
+    if (ready) send();
     return () => window.removeEventListener("message", receive);
-  }, [active, attempt, id, playing, scene, views]);
+  }, [active, attempt, id, origin, playing, ready, scene, views]);
 
   useEffect(() => {
     if (!active) {
@@ -97,9 +95,9 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
       return;
     }
     if (ready) return;
-    const timeout = window.setTimeout(() => setFailed(true), 15000);
+    const timeout = window.setTimeout(() => setFailed(true), embed ? 30000 : 15000);
     return () => window.clearTimeout(timeout);
-  }, [active, ready, attempt]);
+  }, [active, ready, attempt, embed]);
 
   useEffect(() => {
     if (!active || !playing || !canSwitch) return;
@@ -121,20 +119,18 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
     setAttempt(n => n + 1);
   }
 
-  const status = failed ? "Offline" : !ready ? "Loading" : !playing ? "Paused" : demo ? "Demo" : "Live";
+  const status = restricted ? "Visit site" : failed ? "Offline" : !ready ? "Loading" : !playing ? "Paused" : "Live";
   const toggle = failed ? "Retry" : playing ? "Pause" : "Play";
   const home = scene && onHome;
   return (
     <div className="live-view" role="group" aria-label={name + " preview"}>
       <div className="preview-caption">
-        <span className="preview-state" data-state={status} title={
-          demo ? "Animated demo built from the website’s code" : "Live website preview"
-        }>{status}</span>
+        <span className="preview-state" data-state={status}>{status}</span>
         <span className="preview-address">
           {scene ? "changjianxiong.com" : website.hostname}
           {views && website.pathname !== "/" ? website.pathname : ""}
         </span>
-        <div className="preview-tools">
+        {!restricted && <div className="preview-tools">
           {views && !failed && (
             <button
               type="button"
@@ -159,7 +155,7 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
                 ? "M6 4v10m6-10v10" : "M5 3.5 14 9l-9 5.5Z"} />
             </svg>
           </button>
-        </div>
+        </div>}
       </div>
       <div
         className="preview-screen"
@@ -171,18 +167,18 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
             style={{ animationDuration: cycleMs + "ms" }} />
         )}
         {!ready && <div className="preview-wait" aria-hidden="true">
-          {failed ? "Open " + name + " ↗" : name}
+          {failed || restricted ? "Open " + name + " ↗" : name}
         </div>}
         {active && sources.map((url, i) => (
           <iframe
             key={attempt + url}
-            ref={views ? null : local}
+            ref={views ? null : frame}
             title={`${name} website preview ${i + 1}`}
             src={url}
             width={width}
             height={height}
-            sandbox={scene ? undefined : demo ? "allow-scripts" : "allow-scripts allow-same-origin"}
-            credentialless={views ? "" : undefined}
+            sandbox={scene ? undefined : "allow-scripts allow-same-origin"}
+            credentialless={scene ? undefined : ""}
             referrerPolicy="no-referrer"
             allow="autoplay 'none'; camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'"
             tabIndex={-1}
@@ -216,7 +212,7 @@ ProjectPreview.propTypes = {
   onHome: PropTypes.func,
   preview: PropTypes.shape({
     siteUrl: PropTypes.string.isRequired,
-    demo: PropTypes.string,
+    embed: PropTypes.string,
     scene: PropTypes.string,
     views: PropTypes.arrayOf(PropTypes.string),
     width: PropTypes.number.isRequired,
