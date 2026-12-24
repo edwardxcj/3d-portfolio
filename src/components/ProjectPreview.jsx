@@ -1,38 +1,17 @@
 import PropTypes from "prop-types";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { portfolioFrame, previewMessage } from "./previewFrame";
+import { observePreview, portfolioFrame, previewMessage } from "./previewFrame";
 import "./ProjectPreview.css";
 
 const cycleMs = 6000;
 const reduceMotion = "(prefers-reduced-motion: reduce)";
 
-// Keep the original desktop layout inside each miniature window. Outside the
-// viewport, release the browsing context, including WebGL and network activity.
-function useViewport(container, width) {
+// Keep the original desktop layout inside each miniature window.
+function useViewport(container, width, preload) {
   const [scale, setScale] = useState(0);
-  useEffect(() => {
-    const element = container.current;
-    let visible = false;
-    let size = element.clientWidth;
-    const update = () => setScale(visible && !document.hidden ? size / width : 0);
-    const resize = new ResizeObserver(([entry]) => {
-      size = entry.contentRect.width;
-      update();
-    });
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting && entry.intersectionRatio >= 0.08;
-      update();
-    }, { threshold: 0.08 });
-    resize.observe(element);
-    observer.observe(element);
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      resize.disconnect();
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", update);
-    };
-  }, [container, width]);
+  useEffect(() => observePreview(container.current, width, preload, setScale),
+    [container, width, preload]);
   return scale;
 }
 
@@ -51,7 +30,7 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
   const { siteUrl, embed, scene, views, width, height } = preview;
   const viewport = useRef(null);
   const frame = useRef(null);
-  const scale = useViewport(viewport, width);
+  const scale = useViewport(viewport, width, preview.preload);
   const source = embed ? portfolioFrame(siteUrl, embed, window.location.origin) : scene;
   const restricted = embed && !source;
   const active = scale > 0 && !restricted;
@@ -64,7 +43,8 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
   const ready = loaded.includes(index);
   const singlePage = views?.length === 1;
   const canSwitch = views?.length > 1 && loaded.length === views.length;
-  const target = views ? sources[index] : siteUrl;
+  // Single-page previews may use a lightweight URL only inside the frame.
+  const target = views?.length > 1 ? sources[index] : siteUrl;
   const website = new URL(target, window.location.href);
 
   // A frame load can also mean the browser blocked embedding. Wait for a
@@ -217,6 +197,7 @@ ProjectPreview.propTypes = {
     embed: PropTypes.string,
     scene: PropTypes.string,
     views: PropTypes.arrayOf(PropTypes.string),
+    preload: PropTypes.bool,
     width: PropTypes.number.isRequired,
     height: PropTypes.number.isRequired,
   }).isRequired,
