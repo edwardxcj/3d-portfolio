@@ -33,11 +33,11 @@ The portfolio preview and **View homepage** open the robotic arm. The earlier [i
 
 ### Website previews
 
-The Projects page and homepage carousel load previews as they scroll into view. Select a preview to open the full site. Use the pause button to stop the animation or page rotation. Previews respect reduced motion and unload when they leave the screen.
+The Projects page and homepage carousel load previews on demand. Select a preview to open the full site. Use the pause button to stop the animation or page rotation. Previews respect reduced motion and normally unload when they leave the screen.
 
 - JobWin cycles through its homepage, current job listings and interactive globe.
 - Star Pavilion shows Vermilion Night on Projects and Onyx in the carousel.
-- ZeroNet shows its live homepage. Select the preview to open the home feed.
+- ZeroNet loads its live home feed with `?preview=portfolio`. Selecting it opens the regular homepage. On Projects, the feed starts within 480 px of the viewport unless the browser requests reduced data. It stays loaded for up to 45 seconds offscreen so visitors can scroll back without reloading.
 - CRWN Clothing switches between the storefront and shop. Use the double arrow to change pages.
 - The portfolio runs its own interactive 3D homepage in preview mode.
 

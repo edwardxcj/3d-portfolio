@@ -1,3 +1,64 @@
+// A feed can take several network requests to paint. Start it just before
+// it scrolls into view and reuse the same frame on short trips away.
+export function observePreview(element, width, preload, setScale) {
+  const doc = element.ownerDocument;
+  const win = doc.defaultView;
+  let visible = false;
+  let active = false;
+  let release;
+  let size = element.clientWidth;
+
+  function unload() {
+    release = undefined;
+    active = false;
+    setScale(0);
+  }
+
+  function update() {
+    if (visible && !doc.hidden) {
+      win.clearTimeout(release);
+      release = undefined;
+      active = true;
+    } else if (active && release === undefined) {
+      if (!preload) return unload();
+      release = win.setTimeout(unload, 45_000);
+    }
+    if (active) setScale(size / width);
+  }
+
+  const resize = new win.ResizeObserver(([entry]) => {
+    size = entry.contentRect.width;
+    update();
+  });
+  const observer = new win.IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting && entry.intersectionRatio >= 0.08;
+    update();
+  }, { threshold: 0.08 });
+  resize.observe(element);
+  observer.observe(element);
+  doc.addEventListener("visibilitychange", update);
+
+  let nearby;
+  if (preload && !win.navigator.connection?.saveData &&
+      !win.matchMedia("(prefers-reduced-data: reduce)").matches) {
+    nearby = new win.IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || active || doc.hidden) return;
+      // Start the release timer even if the user stops short of the card.
+      active = true;
+      update();
+    }, { rootMargin: "480px 0px" });
+    nearby.observe(element);
+  }
+
+  return () => {
+    win.clearTimeout(release);
+    nearby?.disconnect();
+    resize.disconnect();
+    observer.disconnect();
+    doc.removeEventListener("visibilitychange", update);
+  };
+}
+
 // The public site's URL is also the click target. Only the framed document
 // uses the read-only path, with the correct theme and parent for playback.
 export function portfolioFrame(siteUrl, embed, parentOrigin) {

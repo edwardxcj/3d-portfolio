@@ -1,10 +1,85 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { portfolioFrame, previewMessage } from "../src/components/previewFrame.js";
+import { observePreview, portfolioFrame, previewMessage } from "../src/components/previewFrame.js";
 
 const parent = "https://changjianxiong.com";
 const star = "https://guanxingge-ai.netlify.app";
 const jobwin = "https://www.jobwinglobal.com";
+
+function previewViewport(preload, saveData = false) {
+  const events = {};
+  const doc = new EventTarget();
+  doc.defaultView = {
+    navigator: { connection: { saveData } },
+    matchMedia: () => ({ matches: false }),
+    ResizeObserver: class {
+      constructor(callback) { events.resize = width => callback([{ contentRect: { width } }]); }
+      observe() {}
+      disconnect() {}
+    },
+    IntersectionObserver: class {
+      constructor(callback, { rootMargin }) {
+        events[rootMargin || "visible"] = shown =>
+          callback([{ isIntersecting: shown, intersectionRatio: Number(shown) }]);
+      }
+      observe() {}
+      disconnect() {}
+    },
+    setTimeout(callback, ms) {
+      events.timer = callback;
+      events.delay = ms;
+      return callback;
+    },
+    clearTimeout(handle) { if (events.timer === handle) events.timer = undefined; },
+  };
+  const element = { ownerDocument: doc, clientWidth: 640 };
+  events.hide = hidden => {
+    doc.hidden = hidden;
+    doc.dispatchEvent(new Event("visibilitychange"));
+  };
+  events.disconnect = observePreview(element, 1280, preload, scale => { events.scale = scale; });
+  return events;
+}
+
+test("A nearby feed survives short scrolls and tab switches, then expires", () => {
+  const view = previewViewport(true);
+  view["480px 0px"](true);
+  assert.equal(view.scale, 0.5);
+  assert.equal(view.delay, 45_000);
+  view.visible(true);
+  assert.equal(view.timer, undefined);
+  view.visible(false);
+  const release = view.timer;
+  view.resize(320);
+  assert.equal(view.timer, release);
+  assert.equal(view.scale, 0.25);
+  view.visible(true);
+  assert.equal(view.timer, undefined);
+  view.hide(true);
+  assert.equal(view.scale, 0.25);
+  view.hide(false);
+  assert.equal(view.timer, undefined);
+  view.visible(false);
+  view.timer();
+  assert.equal(view.scale, 0);
+  view.visible(true);
+  view.hide(true);
+  view.disconnect();
+  assert.equal(view.timer, undefined);
+});
+
+test("Data saving skips preloading, and normal previews unload immediately", () => {
+  const saver = previewViewport(true, true);
+  assert.equal(saver["480px 0px"], undefined);
+  saver.visible(true);
+  assert.equal(saver.scale, 0.5);
+  const regular = previewViewport(false);
+  assert.equal(regular["480px 0px"], undefined);
+  regular.visible(true);
+  regular.visible(false);
+  assert.equal(regular.scale, 0);
+  assert.equal(regular.timer, undefined);
+});
 
 test("Live frames keep their site's origin, selected theme and exact parent", () => {
   assert.equal(portfolioFrame(jobwin, "/portfolio/", parent), jobwin + "/portfolio/");
