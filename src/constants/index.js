@@ -170,7 +170,7 @@ export const projects = [
     repository: "https://github.com/edwardxcj/zeronet",
     preview: {
       siteUrl: "https://zeronet.vercel.app/",
-      views: ["/explore", "/"],
+      views: ["/"],
       width: 1280,
       height: 720,
     },

@@ -37,7 +37,8 @@ The Projects page and homepage carousel load previews as they scroll into view. 
 
 - JobWin cycles through its homepage, current job listings and interactive globe.
 - Star Pavilion shows Vermilion Night on Projects and Onyx in the carousel.
-- ZeroNet alternates between Explore and Home. CRWN Clothing switches between the storefront and shop. Use the double arrow to change pages.
+- ZeroNet shows its live homepage. Select the preview to open the home feed.
+- CRWN Clothing switches between the storefront and shop. Use the double arrow to change pages.
 - The portfolio runs its own interactive 3D homepage in preview mode.
 
 JobWin and Star Pavilion serve read-only views from their own `/portfolio/` paths. Their frame policies allow only `https://changjianxiong.com` and `https://www.changjianxiong.com`. The parent verifies the sending window, origin and project before displaying a live frame. Local and staging builds link to the sites directly. Updates to either site ship with its own deployment.
