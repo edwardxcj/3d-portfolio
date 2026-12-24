@@ -597,58 +597,6 @@
 #cx-pages #research-notes dd {
   margin-top: 8px;
 }
-#cx-pages .live-view {
-  position: relative;
-  isolation: isolate;
-  padding: 0 6px 6px;
-  background: linear-gradient(135deg, #13212b, #0a141c);
-  border: 1px solid #aac6d935;
-  border-radius: 12px;
-  box-shadow: 0 18px 45px #0006;
-  transition: border-color 0.22s, transform 0.26s;
-}
-#cx-pages .live-view::before {
-  content: "";
-  position: absolute;
-  inset: -9% -6%;
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, var(--accent) 20%, transparent 72%);
-  opacity: 0.14;
-  pointer-events: none;
-}
-#cx-pages .preview-caption {
-  position: relative;
-  text-align: center;
-  font: 400 clamp(11px, 0.88cqw, 14px) / 2.9 var(--mono);
-  color: #c1d0d9;
-}
-#cx-pages .preview-caption span {
-  position: absolute;
-  left: 9px;
-  top: calc(50% - 3px);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 12px 0 #58707d, 24px 0 #354c59;
-}
-#cx-pages .live-view > div:last-child {
-  border: none;
-  border-radius: 6px;
-}
-#cx-pages .live-view:is(:hover, :focus-within) {
-  transform: translateY(-3px);
-  border-color: var(--accent);
-}
-#cx-pages .live-view:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-}
-#cx-pages .live-view a:focus-visible {
-  outline: none;
-}
-
 #cx-pages .inquiry-page {
   display: grid;
   grid-template-columns: 43% 1fr;

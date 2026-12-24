@@ -10,3 +10,17 @@ export const jointRanges = [
   [-96, 180],
   [-180, 360],
 ];
+
+// Lower the hand at either end of the reach and close it for the return.
+// Use the same normalised palm target and grip range as the pointer controls.
+export function previewMotion(seconds) {
+  const phase = (Math.PI * 2 * seconds) / 8;
+  const reach = Math.sin(phase);
+  const lift = (1 - Math.cos(phase)) / 2;
+  const t = Math.min(1, Math.max(0, 2 * lift - 0.5));
+  return {
+    x: 0.54 * reach,
+    y: 0.52 * reach * reach - 0.32 * lift,
+    grip: -1 + 1.9 * t * t * (3 - 2 * t),
+  };
+}

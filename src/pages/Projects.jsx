@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import CTA from "../components/CTA";
@@ -17,6 +17,13 @@ function Arrow() {
 
 export default function Projects() {
   const [showNotes, setShowNotes] = useState(false);
+  useEffect(() => {
+    // On a direct visit the browser looks for the anchor before this route loads.
+    const id = window.location.hash.slice(1);
+    if (projects.some(project => project.id === id)) {
+      document.getElementById(id)?.scrollIntoView();
+    }
+  }, []);
 
   return (
     <section className="work-page page-inset">
@@ -96,13 +103,11 @@ export default function Projects() {
               </dl>
             </>
           ) : (
-            <div className="live-view">
-              <div className="preview-caption" aria-hidden="true">
-                <span />
-                {new URL(listingPreview.siteUrl, window.location.origin).hostname}
-              </div>
-              <ProjectPreview name={project.name} preview={listingPreview} />
-            </div>
+            <ProjectPreview
+              id={project.id}
+              name={project.name}
+              preview={listingPreview}
+            />
           )}
         </article>
       ))}

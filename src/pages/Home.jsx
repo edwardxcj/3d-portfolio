@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 
+import ProjectPreview from "../components/ProjectPreview";
 import ProjectSource from "../components/ProjectSource";
 import { projects } from "../constants";
 import rest from "../assets/lab/rest.webp";
@@ -68,8 +69,13 @@ function Home() {
     observer.observe(heading);
     document.fonts.ready.then(fitTitle);
 
-    // The inert Projects iframe only needs the exact resting pose, not another GPU context.
-    if (window.parent === window) {
+    // Only the portfolio's own direct embed should allocate a second 3D scene.
+    const preview =
+      window.parent !== window &&
+      window.parent === window.top &&
+      window.frameElement !== null &&
+      new URLSearchParams(window.location.search).get("preview") === "portfolio";
+    if (window.parent === window || preview) {
       import("../robotics/trackArm")
         .then(({ trackArm }) => {
           if (disposed) return;
@@ -81,6 +87,7 @@ function Home() {
             controls,
             onStation: setStation,
             roomUrl: room,
+            preview,
           });
         })
         .catch(() => {
@@ -288,32 +295,13 @@ function Home() {
                   >
                     <Inspection />
                   </Suspense>
-                ) : current.preview.siteUrl === "/" ? (
-                  <button
-                    type="button"
-                    className="lab-preview"
-                    onClick={() => select(null)}
-                    aria-label="Return to the homepage"
-                  >
-                    <img
-                      alt={current.preview.alt}
-                      src={current.preview.source}
-                    />
-                    <span aria-hidden="true">→</span>
-                  </button>
                 ) : (
-                  <a
-                    className="lab-preview"
-                    href={current.preview.siteUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <img
-                      alt={current.preview.alt}
-                      src={current.preview.source}
-                    />
-                    <span aria-hidden="true">↗</span>
-                  </a>
+                  <ProjectPreview
+                    id={current.id}
+                    name={current.name}
+                    preview={current.preview}
+                    onHome={() => select(null)}
+                  />
                 )}
               </div>
             </div>

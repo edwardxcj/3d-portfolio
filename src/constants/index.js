@@ -1,10 +1,4 @@
 import { contact, github, linkedin } from "../assets/icons";
-import zeroNetSignIn from "../assets/projects/zeronet-preview.svg";
-import jobWinPreview from "../assets/projects/jobwin-preview.svg";
-import starPavilionPreview from "../assets/projects/star-pavilion-preview.svg";
-import vermilionNightPreview from "../assets/projects/vermilion-night-preview.svg";
-import crownPreview from "../assets/projects/crown-preview.svg";
-import portfolioPreview from "../assets/projects/portfolio-preview.svg";
 
 export const skills = [
   {
@@ -134,11 +128,9 @@ export const projects = [
       "I built an interactive job map and tools to match résumés to openings, track applications and practice interview answers.",
     technologies: ["JavaScript", "Python", "Netlify Functions", "Netlify Blobs"],
     repository: "https://github.com/edwardxcj/JobWinGlobal",
-    // JobWin blocks embedding. Link its screenshot directly.
     preview: {
       siteUrl: "https://www.jobwinglobal.com/",
-      source: jobWinPreview,
-      alt: "JobWin’s world map links to jobs by city, with interview practice for global and Chinese companies below.",
+      demo: "/previews/jobwin/index.html",
       width: 1512,
       height: 861,
     },
@@ -153,18 +145,15 @@ export const projects = [
       "I built the orrery in Three.js and linked each AI reading to the chart details behind it, so readers can check the interpretation.",
     technologies: ["JavaScript", "Three.js", "WebLLM", "Netlify Functions"],
     repository: "https://github.com/edwardxcj/guanxingge-ai",
-    // The site disallows framing, so open it from the screenshot.
     preview: {
       siteUrl: "https://guanxingge-ai.netlify.app/",
-      source: starPavilionPreview,
-      alt: "Star Pavilion’s brass orrery surrounding a black globe marked with constellations",
+      demo: "/previews/star-pavilion/onyx.html",
       width: 1440,
       height: 810,
     },
     listingPreview: {
       siteUrl: "https://guanxingge-ai.netlify.app/?edition=lacquer#home",
-      source: vermilionNightPreview,
-      alt: "Star Pavilion’s Vermilion Night theme with a red sphere encircled by gold brushstrokes",
+      demo: "/previews/star-pavilion/index.html",
       width: 1440,
       height: 810,
     },
@@ -180,10 +169,8 @@ export const projects = [
     technologies: ["React", "TypeScript", "Appwrite", "TanStack Query"],
     repository: "https://github.com/edwardxcj/zeronet",
     preview: {
-      url: "https://zeronet.vercel.app/sign-in",
       siteUrl: "https://zeronet.vercel.app/",
-      source: zeroNetSignIn,
-      alt: "ZeroNet’s sign-in form against a rain-soaked neon street",
+      views: ["/explore", "/"],
       width: 1280,
       height: 720,
     },
@@ -199,13 +186,10 @@ export const projects = [
     technologies: ["React", "Three.js", "React Three Fiber", "EmailJS"],
     repository: portfolioRepo,
     preview: {
-      url: "/",
       siteUrl: "/",
-      source: portfolioPreview,
-      alt: "The portfolio homepage with an interactive xArm 7 and XHAND 1",
+      scene: "/?preview=portfolio",
       width: 1512,
       height: 861,
-      waitForScene: true,
     },
   },
   {
@@ -219,10 +203,8 @@ export const projects = [
     technologies: ["React", "Firebase Auth", "Firestore", "Sass"],
     repository: "https://github.com/edwardxcj/CRWN-CLOTHING",
     preview: {
-      url: crownSite,
       siteUrl: crownSite,
-      source: crownPreview,
-      alt: "CRWN Clothing’s black-and-white AFTERHOURS campaign with an acid-green shopping link",
+      views: ["/", "/shop"],
       width: 1280,
       height: 720,
     },
