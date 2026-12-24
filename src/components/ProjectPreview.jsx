@@ -62,7 +62,8 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
   const [attempt, setAttempt] = useState(0);
   const sources = views ? views.map(path => new URL(path, siteUrl).href) : [source];
   const ready = loaded.includes(index);
-  const canSwitch = views && loaded.length === views.length;
+  const singlePage = views?.length === 1;
+  const canSwitch = views?.length > 1 && loaded.length === views.length;
   const target = views ? sources[index] : siteUrl;
   const website = new URL(target, window.location.href);
 
@@ -119,7 +120,8 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
     setAttempt(n => n + 1);
   }
 
-  const status = restricted ? "Visit site" : failed ? "Offline" : !ready ? "Loading" : !playing ? "Paused" : "Live";
+  const paused = !singlePage && !playing;
+  const status = restricted ? "Visit site" : failed ? "Offline" : !ready ? "Loading" : paused ? "Paused" : "Live";
   const toggle = failed ? "Retry" : playing ? "Pause" : "Play";
   const home = scene && onHome;
   return (
@@ -130,7 +132,7 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
           {scene ? "changjianxiong.com" : website.hostname}
           {views && website.pathname !== "/" ? website.pathname : ""}
         </span>
-        {!restricted && <div className="preview-tools">
+        {!restricted && (!singlePage || failed) && <div className="preview-tools">
           {views && !failed && (
             <button
               type="button"
