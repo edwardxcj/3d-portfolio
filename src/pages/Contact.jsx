@@ -4,6 +4,7 @@ import { lazy, useState } from "react";
 
 import Alert from "../components/Alert";
 import OptionalScene from "../components/OptionalScene";
+import ProfileLink from "../components/ProfileLink";
 import useAlert from "../hooks/useAlert";
 
 const ContactScene = lazy(() => import("../components/ContactScene"));
@@ -152,9 +153,17 @@ const Contact = () => {
           </button>
         </form>
         {alert.show && <Alert {...alert} />}
-        <p className="direct">
-          You can also <a href={`mailto:${contactEmail}`}>email me directly</a>.
-        </p>
+        <div className="direct">
+          <a href={`mailto:${contactEmail}`} className="direct-email">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="4.5" width="20" height="15" rx="2" />
+              <path d="m3 6 9 7 9-7" />
+            </svg>
+            Email me
+          </a>
+          <ProfileLink network="LinkedIn">LinkedIn</ProfileLink>
+          <ProfileLink network="GitHub">GitHub</ProfileLink>
+        </div>
       </div>
 
       <div

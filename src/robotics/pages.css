@@ -257,6 +257,14 @@
   max-width: 62ch;
   color: #d8e3e6;
 }
+#cx-pages .profile-copy .profile-link {
+  margin-top: 1em;
+}
+#cx-pages .profile-copy .profile-link svg:last-child {
+  width: 1em;
+  height: 1em;
+  color: var(--signal);
+}
 #cx-pages .planet-stage {
   pointer-events: none;
   position: absolute;
@@ -653,12 +661,33 @@
   margin-top: 0.25em;
 }
 #cx-pages .direct {
-  margin-top: 1.2em;
-  font-size: clamp(14px, 1.06cqw, 17px);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 clamp(16px, 2cqw, 36px);
+  margin-top: 1em;
+  font: 500 clamp(14px, 1.1cqw, 18px) / 1.4 var(--mono);
 }
-#cx-pages .direct a {
+#cx-pages .direct-email {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.55em;
   color: var(--signal);
-  border-bottom: 1px solid #10fbff80;
+}
+#cx-pages .direct-email:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@container studio (max-width: 370px) {
+  #cx-pages .direct,
+  #cx-pages .direct a {
+    font-size: 13px;
+    gap: 0.4em;
+  }
+  #cx-pages .direct {
+    justify-content: space-between;
+  }
 }
 #cx-pages .signal-feedback {
   margin: 18px 0;
