@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 
 import ProjectPreview from "../components/ProjectPreview";
 import ProjectSource from "../components/ProjectSource";
+import ProfileLink from "../components/ProfileLink";
 import { projects } from "../constants";
 import rest from "../assets/lab/rest.webp";
 import ArmControls from "../robotics/ArmControls";
@@ -307,6 +308,12 @@ function Home() {
             </div>
           )}
         </div>
+        {!exploring && !manual && (
+          <div className="lab-profiles">
+            <ProfileLink network="GitHub" />
+            <ProfileLink network="LinkedIn" />
+          </div>
+        )}
         <footer className="lab-foot">
           <button
             type="button"
