@@ -951,6 +951,40 @@
 #cx-arm-lab .lab-stage[data-screen="home"] .lab-foot {
   padding-bottom: max(17px, 1.65cqw);
 }
+#cx-arm-lab .lab-profiles {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline: calc(5cqw - 11px) 5cqw;
+  z-index: 1;
+}
+#cx-arm-lab .lab-profiles .profile-link {
+  width: 44px;
+  justify-content: center;
+  font-size: clamp(17px, 1.3cqw, 21px);
+}
+#cx-arm-lab .lab-profiles::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  margin-left: 6px;
+  background: linear-gradient(90deg, #b6dae269, #b6dae20a);
+}
+@container robot (min-width:681px) {
+  #cx-arm-lab .lab-profiles,
+  #cx-arm-lab .lab-profiles + .lab-foot {
+    grid-area: 3 / 1;
+    align-self: center;
+    padding-bottom: max(17px, 1.65cqw);
+  }
+  #cx-arm-lab .lab-profiles {
+    justify-self: start;
+    margin-inline: calc(4.56cqw - 11px) 0;
+  }
+  #cx-arm-lab .lab-profiles::after {
+    flex: 0 0 5cqw;
+  }
+}
 #cx-arm-lab .lab-stage[data-screen="home"] .lab-plate {
   pointer-events: none;
 }
