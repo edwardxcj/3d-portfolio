@@ -1,0 +1,29 @@
+:is(#cx-arm-lab, #cx-pages) .profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  min-height: 44px;
+  color: #f5fafb;
+  font: 500 clamp(14px, 1.1cqw, 18px) / 1.4 var(--mono);
+  transition: color 180ms;
+}
+
+:is(#cx-arm-lab, #cx-pages) .profile-link svg,
+#cx-pages .direct svg {
+  width: 1.28em;
+  height: 1.28em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: filter 180ms;
+}
+
+:is(#cx-arm-lab, #cx-pages) .profile-link:is(:hover, :focus-visible) {
+  color: var(--signal);
+}
+
+:is(#cx-arm-lab, #cx-pages) .profile-link:is(:hover, :focus-visible) svg {
+  filter: drop-shadow(0 0 6px #10fbff80);
+}
