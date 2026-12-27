@@ -14,7 +14,7 @@ Open **Arm controls** to adjust the seven joints and the grip, or choose **Finge
 
 | Page | What you’ll find |
 | --- | --- |
-| [About](https://changjianxiong.com/about) | Work and teaching experience, skills, education and an interactive globe. Drag to rotate, then double-click to return to Sydney. |
+| [About](https://changjianxiong.com/about) | Explore skills through project examples, read about my background and spin the interactive globe. |
 | [Résumé](https://changjianxiong.com/resume) | Browse experience, projects, skills and education or download a one-page PDF. |
 | [Projects & Research](https://changjianxiong.com/projects) | Jump to a project, copy a direct link, read a case study or open a website from its preview. |
 | [Contact](https://changjianxiong.com/contact) | An EmailJS contact form with a direct email link |
@@ -42,13 +42,17 @@ The Projects page and homepage carousel load previews on demand. Select a previe
 - CRWN Clothing switches between the storefront and shop. Use the double arrow to change pages.
 - The portfolio runs its own interactive 3D homepage in preview mode.
 
-JobWin and Star Pavilion serve read-only views from their own `/portfolio/` paths. Their frame policies allow only `https://changjianxiong.com` and `https://www.changjianxiong.com`. The parent verifies the sending window, origin and project before displaying a live frame. Local and staging builds link to the sites directly. Updates to either site ship with its own deployment.
+JobWin and Star Pavilion serve read-only views from their own `/portfolio/` paths. Their frame policies allow only `https://changjianxiong.com` and `https://www.changjianxiong.com`. The parent verifies the sending window, origin and project before displaying a live frame. Local and staging builds show a labelled, clickable still for these two sites. Updates to either site ship with its own deployment.
 
 The site uses React and React Router, with Three.js and React Three Fiber for the 3D scenes, Tailwind CSS for styling, and Vite for the development server and production build.
 
 ## Interactive xArm 7 and XHAND 1
 
 The homepage and Projects page share a browser-based model of the xArm 7 and XHAND 1. Dragging the arm moves its joints while the base stays fixed. Closing the fingers leaves the wrist in place. The model runs locally in the browser and does not connect to hardware.
+
+On a phone, swipe horizontally to rotate the globe or the arm. A vertical swipe scrolls the page. Choose **Free drag** on the globe or **Move arm** on the viewer to drag in any direction. Choose **Done** to resume scrolling.
+
+A project link such as `/projects/zeronet` opens the case study with its own share card. The old `/projects#zeronet` links still jump to the summary. The arm and hand load when the viewer approaches the viewport.
 
 On **Projects**, switch between the left and right hands and try **Open**, **Pinch** or **Grip**. Select **Hand view** for a close-up. Drag the background or use the arrow keys to rotate the view.
 
@@ -87,7 +91,15 @@ npm run build
 npm run preview
 ```
 
-The build writes to `dist/`. The live site is served as static files on Hostinger. Each route gets a separate HTML file for crawlers and social previews. Serve /about, /projects, /resume, /contact and /island from their matching .html files before the single-page fallback. Keep the favicon and model notices in each document. Include the résumé PDF, share image, robots.txt and sitemap.xml from the build root along with the assets.
+The build writes to `dist/`. The live site is served as static files on Hostinger. Each route gets a separate HTML file for crawlers and social previews. Serve /about, /projects, /resume, /contact and /island from their matching .html files before the single-page fallback. Keep the favicon and model notices in each document. Include the résumé PDF, share images in `share/`, the `projects/` documents, robots.txt and sitemap.xml from the build root along with the assets.
+
+For an Apache-compatible host, map the overview before the physical `projects` directory and use a matching HTML document for each case. The six addresses share the same interactive project index.
+
+```apache
+RewriteEngine On
+RewriteRule ^(about|projects|contact|island|resume)/?$ $1.html [L]
+RewriteRule ^projects/(robotics|jobwin|star-pavilion|zeronet|portfolio|crwn)/?$ projects/$1.html [L]
+```
 
 ## Credits
 
