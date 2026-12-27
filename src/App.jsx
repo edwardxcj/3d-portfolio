@@ -4,7 +4,9 @@ import {
   BrowserRouter as Router,
   Routes,
   useLocation,
+  useNavigationType,
 } from "react-router-dom";
+import { trackPosition } from "./readingPosition";
 import { updateMetadata } from "./seo";
 import Navbar from "./components/Navbar";
 import "./robotics/pages.css";
@@ -16,6 +18,19 @@ const About = lazy(() => import("./pages/About"));
 const Projects = lazy(() => import("./pages/Projects"));
 const Contact = lazy(() => import("./pages/Contact"));
 
+function ReadingPosition() {
+  const { key, pathname } = useLocation();
+  const action = useNavigationType();
+  useLayoutEffect(() => {
+    if (action !== "POP" && !pathname.startsWith("/projects") &&
+        !(pathname === "/" && action === "REPLACE")) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    return trackPosition(window, key, action === "POP");
+  }, [key, pathname, action]);
+  return null;
+}
+
 function Portfolio() {
   const { pathname } = useLocation();
   const original = pathname === "/island" || pathname === "/island/";
@@ -23,9 +38,13 @@ function Portfolio() {
 
   useLayoutEffect(() => {
     updateMetadata(pathname);
-    // The project index owns scroll and focus for case studies and legacy anchors.
-    if (page !== "projects") window.scrollTo(0, 0);
-  }, [pathname, page]);
+  }, [pathname]);
+
+  useLayoutEffect(() => {
+    const previous = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    return () => { history.scrollRestoration = previous; };
+  }, []);
 
   return (
     <main
@@ -49,6 +68,7 @@ function Portfolio() {
           <Route path="/projects/:projectId?" element={<Projects />} />
           <Route path="/contact" element={<Contact />} />
         </Routes>
+        <ReadingPosition />
       </Suspense>
     </main>
   );
