@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useParams } from "react-router-dom";
+import { hasPosition } from "../readingPosition";
 import { projects } from "../constants";
 
 const labels = {
@@ -92,6 +93,7 @@ export default function ProjectIndex() {
     // In-place controls handle their own focus and reveal just the new content.
     const initial = firstVisit.current;
     firstVisit.current = false;
+    if (navigation === "POP" && hasPosition(key)) return;
     if (!initial && navigation !== "POP" && state?.inlinePanel) return;
     const id = projectId || hash.slice(1);
     if (!entries.includes(id)) return;

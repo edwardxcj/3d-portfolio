@@ -89,3 +89,20 @@ export function previewMessage(event, frame, origin, id, scene) {
     return "ready";
   }
 }
+
+// A browser also fires "load" for error documents. Only accept the first
+// paint confirmation for the requested view from its own frame.
+export function viewMessage(event, frame, url, project) {
+  if (!frame || event.source !== frame || event.origin !== url.origin) return;
+  const data = event.data;
+  if (data?.project !== project || typeof data.path !== "string" || !data.path.startsWith("/")) return;
+  if (data.path.replace(/\/$/, "") !== url.pathname.replace(/\/$/, "")) return;
+  if (data.type === "portfolio-preview-ready") return "ready";
+  if (data.type === "portfolio-preview-error") return "failed";
+}
+
+// Mount the shop only on the first advance. Keep both pages available for
+// subsequent transitions until the card leaves the viewport.
+export function requestedViews(views, current, loaded) {
+  return views.filter((_, i) => i === 0 || i === current || loaded.includes(i));
+}
