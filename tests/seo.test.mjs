@@ -52,3 +52,41 @@ test("client navigation updates share cards and restores indexing after the isla
   assert.equal(nodes['meta[name="twitter:title"]'].content, doc.title);
   assert.doesNotMatch(nodes['meta[name="robots"]'].content, /noindex/);
 });
+
+test("every project gets a shareable document, matching social card and sitemap URL", async () => {
+  const { caseStudies } = await import("../src/constants/caseStudies.js");
+  const files = { "index.html": { source: template } };
+  pageMetadata().generateBundle.call({
+    emitFile(asset) { files[asset.fileName] = asset; },
+  }, {}, files);
+  const titles = new Set();
+  const summaries = new Set();
+  for (const id of Object.keys(caseStudies)) {
+    const path = "/projects/" + id;
+    const html = files[path.slice(1) + ".html"].source;
+    const { title, canonical, tags } = metadata(path + "/");
+    assert.equal(canonical, base + path);
+    assert.ok(html.includes(`rel="canonical" href="${canonical}"`));
+    assert.ok(files["sitemap.xml"].source.includes(`<loc>${canonical}</loc>`));
+    assert.equal((html.match(/property="og:image"/g) || []).length, 1);
+    for (const key of ["og:image", "twitter:image"]) {
+      assert.equal(tags[key], base + "/share/" + id + ".jpg");
+      assert.ok(html.includes(`"${key}" content="${tags[key]}"`));
+      assert.ok(tags[key + ":alt"]);
+    }
+    titles.add(title);
+    summaries.add(tags.description);
+  }
+  assert.equal(titles.size, 6);
+  assert.equal(summaries.size, 6);
+});
+
+test("leaving a case study restores the portfolio share image on client navigation", () => {
+  const nodes = {};
+  const doc = { head: { querySelector: key => nodes[key] ??= {} } };
+  const image = 'meta[property="og:image"]';
+  updateMetadata("/projects/zeronet", doc);
+  assert.equal(nodes[image].content, base + "/share/zeronet.jpg");
+  updateMetadata("/projects", doc);
+  assert.equal(nodes[image].content, base + "/portfolio-social.jpg");
+});
