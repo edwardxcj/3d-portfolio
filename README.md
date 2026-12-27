@@ -4,7 +4,7 @@ Changjian (Edward) Xiong’s personal portfolio brings together software project
 
 On the homepage, move your pointer to guide the xArm 7, drag the arm to reposition it, or press and hold to close the XHAND 1. Drag the background or use the left and right arrow keys to rotate the view and reveal navigation links. Press Escape to reset.
 
-Open **Arm controls** to adjust the seven joints and the grip, or choose **Fingers** to move individual digits. **Explore projects** opens a closer view with a grip slider.
+Open **Arm controls** to adjust the seven joints and the grip, or choose **Fingers** to move individual digits. Select **xArm 7 + XHAND 1** for a closer view with a grip slider and a carousel of projects. **Explore projects** opens the full project list.
 
 **[Visit the live portfolio](https://changjianxiong.com/)**
 
@@ -15,7 +15,8 @@ Open **Arm controls** to adjust the seven joints and the grip, or choose **Finge
 | Page | What you’ll find |
 | --- | --- |
 | [About](https://changjianxiong.com/about) | Work and teaching experience, skills, education and an interactive globe. Drag to rotate, then double-click to return to Sydney. |
-| [Projects & Research](https://changjianxiong.com/projects) | Explore the arm and hand, read research notes and open each website from its preview. |
+| [Résumé](https://changjianxiong.com/resume) | Browse experience, projects, skills and education or download a one-page PDF. |
+| [Projects & Research](https://changjianxiong.com/projects) | Jump to a project, copy a direct link, read a case study or open a website from its preview. |
 | [Contact](https://changjianxiong.com/contact) | An EmailJS contact form with a direct email link |
 
 ## Projects & Research
@@ -86,7 +87,7 @@ npm run build
 npm run preview
 ```
 
-The build writes to `dist/`. The live site is served as static files on Hostinger. Publish the contents of `dist/` to `public_html` and configure the host to serve `index.html` for direct visits to `/about`, `/projects`, `/contact`, and `/island`.
+The build writes to `dist/`. The live site is served as static files on Hostinger. Each route gets a separate HTML file for crawlers and social previews. Serve /about, /projects, /resume, /contact and /island from their matching .html files before the single-page fallback. Keep the favicon and model notices in each document. Include the résumé PDF, share image, robots.txt and sitemap.xml from the build root along with the assets.
 
 ## Credits
 

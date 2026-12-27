@@ -1,0 +1,172 @@
+#cx-pages .resume-page {
+  width: min(1160px, 100% - 2 * var(--pad));
+  margin-inline: auto;
+  padding-block: clamp(32px, 4cqw, 70px);
+}
+
+#cx-pages .resume-heading {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px 24px;
+  padding-bottom: clamp(24px, 3cqw, 44px);
+}
+
+#cx-pages .resume-heading div > span {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  color: var(--signal);
+  font: 500 14px/1.5 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#cx-pages .resume-heading div > span::before {
+  content: "";
+  width: 36px;
+  height: 2px;
+  background: currentColor;
+}
+
+#cx-pages .resume-heading h1 {
+  margin-block: 14px 10px;
+  font-size: clamp(32px, 5.2cqw, 72px);
+  text-wrap: balance;
+}
+
+#cx-pages .resume-heading p {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 20px;
+  color: var(--ice);
+  font-size: clamp(16px, 1.55cqw, 22px);
+}
+
+#cx-pages .resume-heading p span,
+#cx-pages .resume-entry span {
+  color: var(--slate);
+  font: 400 clamp(13px, 1.05cqw, 15px) / 1.6 var(--mono);
+}
+
+#cx-pages .resume-heading address {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  column-gap: clamp(18px, 2.3cqw, 32px);
+}
+
+#cx-pages .resume-heading address a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font: 500 clamp(14px, 1.1cqw, 16px) / 1.4 var(--mono);
+}
+
+#cx-pages .resume-heading .resume-download {
+  grid-area: 1 / 2;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border: 1px solid var(--signal);
+  border-radius: 4px;
+  color: var(--signal);
+  background: #10fbff0a;
+}
+
+#cx-pages .resume-heading .resume-download:is(:hover, :focus-visible) {
+  background: var(--signal);
+  color: var(--night);
+}
+
+#cx-pages .resume-page > section {
+  border-top: 1px solid var(--rule);
+  padding-block: clamp(30px, 3.2cqw, 46px);
+  display: grid;
+  grid-template-columns: 24% minmax(0, 1fr);
+  gap: 24px 5%;
+}
+
+#cx-pages .resume-page h2 {
+  font: 600 clamp(28px, 2.55cqw, 36px) / 1.08 var(--display);
+  text-wrap: balance;
+  color: var(--signal);
+}
+
+#cx-pages .resume-page section > :is(ol, ul, dl) {
+  display: grid;
+  gap: clamp(24px, 2.3cqw, 36px);
+}
+
+#cx-pages .resume-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+#cx-pages .resume-page :is(h3 + p, p + p, dd),
+#cx-pages .resume-entry + p {
+  margin-top: 4px;
+}
+
+#cx-pages .resume-entry + p {
+  color: #98dce2;
+}
+
+#cx-pages .resume-page section :is(p, dd, ol ul li) {
+  font-size: clamp(16px, 1.2cqw, 18px);
+}
+
+#cx-pages .resume-page ol ul li {
+  margin: 7px 0 0 18px;
+  padding-left: 4px;
+  list-style: disc;
+  color: var(--slate);
+  text-wrap: pretty;
+}
+
+#cx-pages .resume-page ol ul li::marker {
+  color: #6bb4c2;
+  font-size: 0.75em;
+}
+
+#cx-pages .resume-page h3 a span,
+#cx-pages .resume-page :is(h3, address) a:is(:hover, :focus-visible) {
+  color: var(--signal);
+}
+
+@container studio (max-width: 840px) {
+  #cx-pages .resume-page > section {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container studio (max-width: 720px) {
+  #cx-pages .resume-heading {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  #cx-pages .resume-heading h1 {
+    font-size: clamp(30px, 7.55cqw, 52px);
+  }
+
+  #cx-pages .resume-heading .resume-download {
+    grid-area: auto;
+    justify-self: start;
+  }
+}
+
+@container studio (max-width: 490px) {
+  #cx-pages .resume-heading address a:first-child {
+    flex-basis: 100%;
+  }
+
+  #cx-pages .resume-entry {
+    flex-direction: column;
+  }
+}

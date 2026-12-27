@@ -22,6 +22,7 @@ export default function ProjectSource({ project }) {
       href={project.repository}
       target="_blank"
       rel="noopener noreferrer"
+      title={label}
       aria-label={project.name + " · " + label}
     >
       <img src={github} alt="" width="18" height="18" />

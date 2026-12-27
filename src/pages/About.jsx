@@ -1,5 +1,7 @@
 import backdrop from "../assets/lab/room.jpg";
 import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import ResumeDownload from "../components/ResumeDownload";
 import CTA from "../components/CTA";
 import ProfileLink from "../components/ProfileLink";
 import { education, experiences, skills } from "../constants";
@@ -39,12 +41,18 @@ export default function About() {
             manipulation. I’m interested in vision-language-action models and
             how robots can learn from fewer demonstrations.
           </p>
-          <ProfileLink network="LinkedIn">
-            View LinkedIn
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M4 16 16 4M5 4h11v11" />
-            </svg>
-          </ProfileLink>
+          <div className="profile-actions">
+            <Link className="profile-link" to="/resume">
+              View résumé <span aria-hidden="true">→</span>
+            </Link>
+            <ResumeDownload />
+            <ProfileLink network="LinkedIn">
+              View LinkedIn
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 16 16 4M5 4h11v11" />
+              </svg>
+            </ProfileLink>
+          </div>
         </div>
         <div
           className="planet-stage"
