@@ -5,11 +5,13 @@ import {
   Routes,
   useLocation,
 } from "react-router-dom";
+import { updateMetadata } from "./seo";
 import Navbar from "./components/Navbar";
 import "./robotics/pages.css";
 
 const Home = lazy(() => import("./pages/Home"));
 const IslandHome = lazy(() => import("./pages/IslandHome"));
+const Resume = lazy(() => import("./pages/Resume"));
 const About = lazy(() => import("./pages/About"));
 const Projects = lazy(() => import("./pages/Projects"));
 const Contact = lazy(() => import("./pages/Contact"));
@@ -20,6 +22,7 @@ function Portfolio() {
   const page = pathname.split("/")[1];
 
   useLayoutEffect(() => {
+    updateMetadata(pathname);
     window.scrollTo(0, 0);
   }, [pathname]);
 
@@ -41,6 +44,7 @@ function Portfolio() {
           <Route path="/" element={<Home />} />
           <Route path="/island" element={<IslandHome />} />
           <Route path="/about" element={<About />} />
+          <Route path="/resume" element={<Resume />} />
           <Route path="/projects" element={<Projects />} />
           <Route path="/contact" element={<Contact />} />
         </Routes>
