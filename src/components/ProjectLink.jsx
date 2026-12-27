@@ -7,7 +7,7 @@ export default function ProjectLink({ id, name }) {
   useEffect(() => () => clearTimeout(timeout.current), []);
 
   async function copy() {
-    const url = new URL("/projects#" + id, window.location.origin).href;
+    const url = new URL("/projects/" + id, window.location.origin).href;
     try {
       await navigator.clipboard.writeText(url);
       setStatus("Link copied");
@@ -23,7 +23,7 @@ export default function ProjectLink({ id, name }) {
       type="button"
       className="project-link"
       aria-label={"Copy link to " + name}
-      title="Copy project link"
+      title="Copy case study link"
       onClick={copy}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
