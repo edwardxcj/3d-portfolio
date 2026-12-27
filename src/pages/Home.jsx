@@ -207,39 +207,25 @@ function Home() {
               <div className="lab-overview" hidden={manual}>
                 <h1 ref={name}>Changjian Xiong</h1>
                 <p className="lab-role">
-                  Software developer &amp; Teaching Assistant
+                  Software Developer &amp; Teaching Assistant
                 </p>
                 <div className="lab-dash" aria-hidden="true" />
-                <p className="lab-line">AI meets the physical world.</p>
+                <p className="lab-line">
+                  I build web applications<br />and teach data science.
+                </p>
                 <div className="lab-actions">
-                  <button
-                    type="button"
-                    className="lab-launch"
-                    onClick={() => select(0)}
-                  >
+                  <Link className="lab-launch" to="/projects">
                     Explore projects
                     <svg viewBox="0 0 28 18" aria-hidden="true">
                       <path d="M1 9h24m-8-8 8 8-8 8" />
                     </svg>
-                  </button>
-                  <button
-                    type="button"
-                    className="lab-adjust"
-                    ref={opener}
-                    onClick={() => setManual(true)}
-                  >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 20 20"
-                      aria-hidden="true"
-                    >
-                      <path d="M1 6h4m4 0h10M1 14h10m4 0h4" />
-                      <circle cx="7" cy="6" r="2" />
-                      <circle cx="13" cy="14" r="2" />
+                  </Link>
+                  <Link className="lab-resume" to="/resume">
+                    View résumé
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M3 4h14v12H3zM6 8h8M6 12h5" />
                     </svg>
-                    Arm controls
-                  </button>
+                  </Link>
                 </div>
               </div>
               {manual && (
@@ -312,6 +298,24 @@ function Home() {
           <div className="lab-profiles">
             <ProfileLink network="GitHub" />
             <ProfileLink network="LinkedIn" />
+            <button
+              type="button"
+              className="lab-adjust"
+              ref={opener}
+              onClick={() => setManual(true)}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                aria-hidden="true"
+              >
+                <path d="M1 6h4m4 0h10M1 14h10m4 0h4" />
+                <circle cx="7" cy="6" r="2" />
+                <circle cx="13" cy="14" r="2" />
+              </svg>
+              Arm controls
+            </button>
           </div>
         )}
         <footer className="lab-foot">
