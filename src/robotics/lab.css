@@ -250,7 +250,7 @@
   top: 23.8%;
   text-shadow: 0 2px 10px #0006;
 }
-#cx-arm-lab .lab-overview button,
+#cx-arm-lab .lab-overview a,
 #cx-arm-lab .lab-pin {
   pointer-events: auto;
 }
@@ -840,6 +840,17 @@
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-opening {
     animation: none;
   }
+  #cx-arm-lab .lab-actions {
+    position: relative;
+    isolation: isolate;
+  }
+  #cx-arm-lab .lab-actions::before {
+    content: "";
+    position: absolute;
+    inset: -2.5cqw -3cqw;
+    background: radial-gradient(ellipse 42% 50% at 58% 50%, #030a0ee8, #030a0e99 45%, transparent);
+    z-index: -1;
+  }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-plate :is(img, canvas) {
     object-position: 45% center;
   }
@@ -952,13 +963,20 @@
   padding-bottom: max(17px, 1.65cqw);
 }
 #cx-arm-lab .lab-profiles {
+  pointer-events: none;
   display: flex;
   align-items: center;
   gap: 4px;
   margin-inline: calc(5cqw - 11px) 5cqw;
   z-index: 1;
 }
+#cx-arm-lab .lab-profiles .lab-adjust {
+  order: 1;
+  pointer-events: auto;
+  margin-left: auto;
+}
 #cx-arm-lab .lab-profiles .profile-link {
+  pointer-events: auto;
   width: 44px;
   justify-content: center;
   font-size: clamp(17px, 1.3cqw, 21px);
@@ -978,8 +996,8 @@
     padding-bottom: max(17px, 1.65cqw);
   }
   #cx-arm-lab .lab-profiles {
-    justify-self: start;
-    margin-inline: calc(4.56cqw - 11px) 0;
+    justify-self: stretch;
+    margin-inline: calc(4.56cqw - 11px) 4.56cqw;
   }
   #cx-arm-lab .lab-profiles::after {
     flex: 0 0 5cqw;
@@ -1000,8 +1018,26 @@
   gap: max(14px, 1.7cqw);
   margin-top: 2.64cqw;
 }
-#cx-arm-lab .lab-actions button {
+#cx-arm-lab .lab-actions a {
   margin-top: 0;
+}
+#cx-arm-lab .lab-actions .lab-resume {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.5em;
+  color: #f5fafb;
+  text-shadow: 0 1px 3px #000;
+  font-size: clamp(13px, 1.19cqw, 19px);
+}
+#cx-arm-lab .lab-resume svg {
+  width: 1.24em;
+  height: 1.24em;
+  stroke-width: 1.5;
+  color: var(--signal);
+}
+#cx-arm-lab .lab-actions .lab-resume:hover {
+  color: var(--signal);
 }
 #cx-arm-lab .lab-adjust {
   display: none;
@@ -1155,7 +1191,11 @@
   }
 }
 @container robot (max-width:365px) {
+  #cx-arm-lab .lab-actions .lab-resume {
+    font-size: 12px;
+  }
   #cx-arm-lab .lab-actions .lab-launch {
+    gap: 0.65em;
     font-size: 12px;
     padding-inline: 0.85em;
   }
