@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import PropTypes from "prop-types";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
+import { hasPosition } from "../readingPosition";
 import CTA from "../components/CTA";
 import ProjectPreview from "../components/ProjectPreview";
 import ProjectIndex from "../components/ProjectIndex";
@@ -28,21 +29,30 @@ function Project({ index }) {
   const navigate = useNavigate();
   const { projectId } = useParams();
   const showStudy = projectId === project.id;
-  const [notes, setNotes] = useState(false);
-  const showNotes = notes && !showStudy;
+  const { key, state } = useLocation();
+  const showNotes = project.milestones && state?.inlinePanel === "research-notes";
   const studyButton = useRef(null);
 
   function toggle(id) {
-    const openingStudy = id === studyId && !showStudy;
-    const openingNotes = id === "research-notes" && !showNotes;
-    setNotes(openingNotes);
-    if (openingStudy || showStudy) {
-      const url = openingStudy ? "/projects/" + project.id : "/projects#" + project.id;
-      navigate(url, { replace: true, state: { inlinePanel: true } });
+    const notes = id === "research-notes";
+    const opening = notes ? !showNotes : !showStudy;
+    // A new panel gets its own Back entry. A direct share link has no prior
+    // list visit, so closing it must stay on this site and reveal the summary.
+    if (!opening && state?.inlinePanel === id && hasPosition(state.fromKey)) {
+      navigate(-1);
+      return;
     }
+    const summary = "/projects#" + project.id;
+    navigate(opening && !notes ? "/projects/" + project.id : summary, {
+      replace: !opening,
+      state: opening ? { inlinePanel: id, fromKey: key } : { inlinePanel: "summary" },
+    });
     requestAnimationFrame(() => {
       const details = document.getElementById(id);
       if (!details) return;
+      if (opening && !notes) {
+        document.getElementById(id + "-title")?.focus({ preventScroll: true });
+      }
       const article = details.closest("article");
       const top = article.getBoundingClientRect().top;
       const bottom = details.getBoundingClientRect().bottom;
@@ -53,7 +63,7 @@ function Project({ index }) {
         if (top < offset - 2) article.scrollIntoView({ block: "start", behavior });
       } else if (top < offset - 2 && bottom - top <= innerHeight - offset) {
         article.scrollIntoView({ block: "start", behavior });
-      } else if (bottom > innerHeight) {
+      } else if (bottom > innerHeight || details.getBoundingClientRect().top < offset) {
         details.scrollIntoView({ block: "nearest", behavior });
       }
     });
@@ -67,67 +77,73 @@ function Project({ index }) {
       className="work-entry"
     >
       <div className="project-copy">
-        <div className="work-heading">
-          <p className="work-status">
-            <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-            {project.status}
-          </p>
-          <ProjectLink id={project.id} name={project.name} />
+        <div className="work-summary">
+          <div className="work-heading">
+            <p className="work-status">
+              <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              {project.status}
+            </p>
+            <ProjectLink id={project.id} name={project.name} />
+          </div>
+          <h2 id={project.id + "-title"}>{project.name}</h2>
+          <p>{project.description}</p>
         </div>
-        <h2 id={project.id + "-title"}>{project.name}</h2>
-        <p>{project.description}</p>
-        <p className="work-result">
-          <strong>{result.lead}</strong>{" "}{result.detail}
-        </p>
-        <ul className="work-stack" aria-label="Tools and techniques">
-          {project.technologies.map((tool) => <li key={tool}>{tool}</li>)}
-        </ul>
-        <div className="work-links">
-          {project.milestones ? (
+        <div className="work-details">
+          <p className="work-result">
+            <strong>{result.lead}</strong>{" "}{result.detail}
+          </p>
+          <ul className="work-stack" aria-label="Tools and techniques">
+            {project.technologies.map((tool) => <li key={tool}>{tool}</li>)}
+          </ul>
+          <div className="work-links">
+            {project.milestones ? (
+              <button
+                type="button"
+                className="work-action"
+                id="notes-trigger"
+                aria-controls="research-notes"
+                aria-expanded={showNotes}
+                onClick={() => toggle("research-notes")}
+              >
+                Research notes
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d={showNotes ? "M2 8h12" : "M2 8h12M8 2v12"} />
+                </svg>
+              </button>
+            ) : listingPreview.siteUrl === "/" ? (
+              <Link className="work-action" to="/">
+                View homepage
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M1 8h14M9 2l6 6-6 6" />
+                </svg>
+              </Link>
+            ) : (
+              <a
+                className="work-action"
+                href={listingPreview.siteUrl}
+                aria-label={`Visit site for ${project.name}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Visit site <Arrow />
+              </a>
+            )}
+            <ProjectSource project={project} />
             <button
               type="button"
-              className="work-action"
-              aria-controls="research-notes"
-              aria-expanded={showNotes}
-              onClick={() => toggle("research-notes")}
+              className="study-toggle"
+              ref={studyButton}
+              id={studyId + "-trigger"}
+              aria-controls={studyId}
+              aria-expanded={showStudy}
+              onClick={() => toggle(studyId)}
             >
-              Research notes
+              Case study<span className="sr-only"> for {project.name}</span>
               <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d={showNotes ? "M2 8h12" : "M2 8h12M8 2v12"} />
+                <path d={showStudy ? "M2 8h12" : "M2 8h12M8 2v12"} />
               </svg>
             </button>
-          ) : listingPreview.siteUrl === "/" ? (
-            <Link className="work-action" to="/">
-              View homepage
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M1 8h14M9 2l6 6-6 6" />
-              </svg>
-            </Link>
-          ) : (
-            <a
-              className="work-action"
-              href={listingPreview.siteUrl}
-              aria-label={`Visit site for ${project.name}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Visit site <Arrow />
-            </a>
-          )}
-          <ProjectSource project={project} />
-          <button
-            type="button"
-            className="study-toggle"
-            ref={studyButton}
-            aria-controls={studyId}
-            aria-expanded={showStudy}
-            onClick={() => toggle(studyId)}
-          >
-            Case study
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d={showStudy ? "M2 8h12" : "M2 8h12M8 2v12"} />
-            </svg>
-          </button>
+          </div>
         </div>
       </div>
 
@@ -156,7 +172,7 @@ function Project({ index }) {
         aria-labelledby={studyId + "-title"}
         hidden={!showStudy}
       >
-        <h3 id={studyId + "-title"}>{study.title}</h3>
+        <h3 tabIndex={-1} id={studyId + "-title"}>{study.title}</h3>
         <button
           type="button"
           aria-label="Close case study"
