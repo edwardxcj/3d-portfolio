@@ -39,8 +39,10 @@ The Projects page and homepage carousel load previews on demand. Select a previe
 - JobWin cycles through its homepage, current job listings and interactive globe.
 - Star Pavilion shows Vermilion Night on Projects and Onyx in the carousel.
 - ZeroNet loads its live home feed with `?preview=portfolio`. Selecting it opens the regular homepage. On Projects, the feed starts within 480 px of the viewport unless the browser requests reduced data. It stays loaded for up to 45 seconds offscreen so visitors can scroll back without reloading.
-- CRWN Clothing switches between the storefront and shop. Use the double arrow to change pages.
+- CRWN Clothing starts with the storefront. The shop loads only on the first automatic or manual advance. Use the double arrow to change pages.
 - The portfolio runs its own interactive 3D homepage in preview mode.
+
+ZeroNet and CRWN Clothing confirm that the first post or product image is ready before the preview goes live. The parent checks the sending window, origin, project and path. If the frame fails or takes more than 15 seconds, visitors can retry or open the full site. Deploy the companion sites with their `portfolio-preview-ready` handlers before releasing a portfolio build that requires them.
 
 JobWin and Star Pavilion serve read-only views from their own `/portfolio/` paths. Their frame policies allow only `https://changjianxiong.com` and `https://www.changjianxiong.com`. The parent verifies the sending window, origin and project before displaying a live frame. Local and staging builds show a labelled, clickable still for these two sites. Updates to either site ship with its own deployment.
 
@@ -52,7 +54,7 @@ The homepage and Projects page share a browser-based model of the xArm 7 and XHA
 
 On a phone, swipe horizontally to rotate the globe or the arm. A vertical swipe scrolls the page. Choose **Free drag** on the globe or **Move arm** on the viewer to drag in any direction. Choose **Done** to resume scrolling.
 
-A project link such as `/projects/zeronet` opens the case study with its own share card. The old `/projects#zeronet` links still jump to the summary. The arm and hand load when the viewer approaches the viewport.
+Each homepage carousel entry links directly to a case study such as `/projects/zeronet`. Back returns to the same slide or reading position. The old `/projects#zeronet` links still jump to the summary. On phones, the demo follows the summary, ahead of technical details and case study controls. The arm and hand load when the viewer approaches the viewport.
 
 On **Projects**, switch between the left and right hands and try **Open**, **Pinch** or **Grip**. Select **Hand view** for a close-up. Drag the background or use the arrow keys to rotate the view.
 

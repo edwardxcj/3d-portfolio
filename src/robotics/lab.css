@@ -478,7 +478,7 @@
 #cx-arm-lab .lab-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.7cqw;
+  gap: 4px 1.7cqw;
 }
 #cx-arm-lab .lab-links > :is(a, button, span) {
   font: 400 max(12px, 1.15cqw) / 1.4 var(--mono);
@@ -568,7 +568,7 @@
   color: var(--signal);
   text-align: right;
 }
-@container robot (min-width:681px) and (max-width:920px) {
+@container robot (min-width:560px) and (max-width:920px) {
   #cx-arm-lab .lab-pin {
     left: 61.4%;
     font-size: max(10px, 1.21cqw);
@@ -593,8 +593,9 @@
     line-height: 1.44;
   }
 }
-@container robot (max-width:680px) {
+@media (width < 560px), (width <= 680px) and (height > 480px) {
   #cx-arm-lab .lab-stage {
+    --stacked: 1;
     min-height: 0;
     grid-template-rows: auto auto auto;
   }
@@ -713,7 +714,7 @@
     margin: 3cqw 0;
   }
   #cx-arm-lab .lab-links {
-    gap: 5cqw;
+    column-gap: 3.5cqw;
   }
   #cx-arm-lab .lab-links > :is(a, button, span) {
     min-height: 41px;
@@ -738,6 +739,39 @@
   }
   #cx-arm-lab .lab-interact {
     aspect-ratio: 1.25;
+  }
+}
+/* Keep the carousel controls in reach on shorter portrait phones. Leave
+   the grip row full size and let the 3D camera use the remaining height. */
+@media (width < 560px) and (height <= 760px) {
+  #cx-arm-lab .lab-work {
+    padding-block: 1.5cqw;
+    gap: 2cqw;
+  }
+  #cx-arm-lab .lab-work h2 {
+    font-size: clamp(27px, 8.3cqw, 36px);
+  }
+  #cx-arm-lab .lab-blurb {
+    line-height: 1.4;
+  }
+  #cx-arm-lab .lab-stack {
+    margin-block: 2cqw;
+  }
+  #cx-arm-lab .lab-interact {
+    max-height: clamp(148px, 100svh - 400px, 72cqw);
+  }
+  #cx-arm-lab .lab-media > .live-view {
+    max-width: max(280px, (100svh - 407px) * 16 / 9);
+    margin-inline: auto;
+  }
+}
+/* Keep all three actions together, matching the compact Projects links. */
+@media (width <= 410px), (680px < width < 900px), (560px <= width <= 680px) and (height <= 480px) {
+  #cx-arm-lab .lab-links > a.work-source {
+    font-size: 0;
+    width: 44px;
+    gap: 0;
+    justify-content: center;
   }
 }
 @container robot (max-width:465px) {
@@ -807,7 +841,7 @@
   outline: 2px solid var(--signal);
   outline-offset: 3px;
 }
-@container robot (max-width:680px) {
+@media (width < 560px), (width <= 680px) and (height > 480px) {
   #cx-arm-lab .lab-opening {
     display: flex;
     flex-direction: column;
@@ -826,13 +860,13 @@
     z-index: 1;
   }
 }
-@media (min-width: 681px) {
+@media (width > 680px), (width >= 560px) and (height <= 480px) {
   #cx-arm-lab .lab-stage[data-screen="home"] {
-    min-height: max(52cqw, 100svh);
+    min-height: max(40cqw, 100svh);
   }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-opening,
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-plate {
-    height: clamp(52cqw, 100svh, 58cqw);
+    height: clamp(40cqw, 100svh, 58cqw);
     top: 50%;
     transform: translateY(-50%);
     bottom: auto;
@@ -860,28 +894,27 @@
     mask-image: linear-gradient(transparent, #000 10%, #000 89%, transparent);
   }
 }
-@media (max-width: 680px) {
+@media (width < 560px), (width <= 680px) and (height > 480px) {
+  /* Reserve the header, profile links, actions and footer before allocating
+     space to the arm. Only spend leftover room on decorative top spacing. */
+  #cx-arm-lab .lab-stage[data-screen="home"] {
+    --safe-bottom: max(18px, env(safe-area-inset-bottom));
+    --available: calc(100svh - 192px - var(--safe-bottom) - 47cqw);
+    --arm-space: clamp(52cqw, var(--available), 72cqw);
+    --arm-offset: max(0px, min(var(--available) - 72cqw, (100svh - 159cqw) * 0.46));
+  }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-plate {
-    top: calc(35px + max(0px, (100svh - 159cqw) * 0.46));
+    top: calc(35px + var(--arm-offset));
+    height: min(85cqw, var(--arm-space) * 1.18);
   }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-content {
-    padding-top: max(0px, (100svh - 159cqw) * 0.46);
-  }
-}
-
-/* Keep the seven controls and the wrist visible together in narrow panes. */
-@media (min-width: 480px) and (max-width: 680px) {
-  #cx-arm-lab .lab-stage[data-screen="home"] {
-    --arm-space: clamp(51cqw, 100svh - 465px, 72cqw);
+    padding-top: var(--arm-offset);
   }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-opening {
     padding-top: var(--arm-space);
   }
-  #cx-arm-lab .lab-stage[data-screen="home"] .lab-plate {
-    height: min(85cqw, var(--arm-space) * 1.23);
-  }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-pin {
-    top: calc(var(--arm-space) * 0.69);
+    top: min(var(--arm-space) * 0.69, var(--arm-space) - 52px);
   }
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-touch {
     height: calc(var(--arm-space) * 0.75);
@@ -988,7 +1021,7 @@
   margin-left: 6px;
   background: linear-gradient(90deg, #b6dae269, #b6dae20a);
 }
-@container robot (min-width:681px) {
+@media (width > 680px), (width >= 560px) and (height <= 480px) {
   #cx-arm-lab .lab-profiles,
   #cx-arm-lab .lab-profiles + .lab-foot {
     grid-area: 3 / 1;
@@ -1006,9 +1039,9 @@
 #cx-arm-lab .lab-stage[data-screen="home"] .lab-plate {
   pointer-events: none;
 }
-@media (max-width: 680px) {
+@media (width < 560px), (width <= 680px) and (height > 480px) {
   #cx-arm-lab .lab-stage[data-screen="home"] .lab-foot {
-    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    padding-bottom: var(--safe-bottom);
   }
 }
 
@@ -1157,7 +1190,7 @@
 #cx-arm-lab .lab-controls .lab-reset {
   color: var(--smoke);
 }
-@container robot (max-width:680px) {
+@media (width < 560px), (width <= 680px) and (height > 480px) {
   #cx-arm-lab .lab-actions {
     margin-top: 5.25cqw;
     gap: 4cqw;
@@ -1202,5 +1235,72 @@
   #cx-arm-lab [data-interactive] .lab-adjust {
     gap: 0.35em;
     font-size: 11px;
+  }
+}
+
+/* On a short landscape screen, frame the rig between the nav and footer.
+   Keep the still and the interactive canvas on precisely the same crop. */
+@media (min-aspect-ratio: 25/13) and (width >= 560px) {
+  #cx-arm-lab .lab-stage[data-screen="home"] .lab-plate :is(img, canvas) {
+    object-position: 45% 37%;
+  }
+  #cx-arm-lab .lab-stage[data-screen="home"] .lab-overview {
+    top: 21%;
+  }
+  #cx-arm-lab .lab-plate::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#030a0eab, transparent 17%, transparent 79%, #030a0ef5);
+  }
+}
+@media (width >= 560px) and (height <= 480px) {
+  #cx-arm-lab .lab-head {
+    padding-top: 4px;
+  }
+  #cx-arm-lab .lab-controls {
+    width: max(32cqw, 215px);
+  }
+  #cx-arm-lab .lab-controls :is(label, input) {
+    height: clamp(23px, 6.25svh, 3.5cqw);
+    min-height: 0;
+  }
+  #cx-arm-lab .lab-controls button {
+    min-height: min(8svh, 34px);
+  }
+  #cx-arm-lab .lab-profiles,
+  #cx-arm-lab .lab-stage[data-screen="home"] .lab-foot {
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  #cx-arm-lab .lab-work {
+    padding-block: 0;
+  }
+  #cx-arm-lab .lab-interact {
+    max-height: calc(100svh - 150px);
+  }
+  #cx-arm-lab .lab-media > .live-view {
+    max-width: calc((100svh - 154px) * 16 / 9);
+    margin-inline: auto;
+  }
+}
+@media (560px <= width <= 720px) and (height <= 480px) {
+  #cx-arm-lab .lab-role {
+    font-size: 1.75cqw;
+  }
+  #cx-arm-lab .lab-actions :is(.lab-launch, .lab-resume) {
+    font-size: 11px;
+    gap: 0.5em;
+  }
+  #cx-arm-lab .lab-actions .lab-launch {
+    padding-inline: 0.75em;
+  }
+  #cx-arm-lab .lab-work {
+    grid-template-columns: 44% 53%;
+  }
+  #cx-arm-lab .lab-links > :is(a, button) {
+    font-size: 11px;
+  }
+  #cx-arm-lab .lab-blurb {
+    font-size: 12px;
   }
 }

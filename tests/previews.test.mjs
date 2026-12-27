@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { observePreview, portfolioFrame, previewMessage } from "../src/components/previewFrame.js";
+import {
+  observePreview, portfolioFrame, previewMessage, requestedViews, viewMessage,
+} from "../src/components/previewFrame.js";
 
 const parent = "https://changjianxiong.com";
 const star = "https://guanxingge-ai.netlify.app";
@@ -118,4 +120,38 @@ test("The portfolio scene still requests playback and signals readiness separate
   assert.equal(read("preview-playback-request"), "playback");
   assert.equal(read("portfolio-scene-ready"), "ready");
   assert.equal(read("preview-ready"), undefined);
+});
+
+test("CRWN mounts the shop on first advance and keeps it for the next cycle", () => {
+  const views = ["/", "/shop"];
+  assert.deepEqual(requestedViews(views, 0, []), ["/"]);
+  assert.deepEqual(requestedViews(views, 0, [0]), ["/"]);
+  assert.deepEqual(requestedViews(views, 1, [0]), views);
+  assert.deepEqual(requestedViews(views, 0, [0, 1]), views);
+});
+
+test("A CRWN view accepts only its own frame, origin, project and path", () => {
+  const url = new URL("https://crownclothings.com/shop");
+  const source = {};
+  const data = { project: "crwn", type: "portfolio-preview-ready", path: "/shop/" };
+  const read = changes => viewMessage({ source, origin: url.origin, data, ...changes }, source, url, "crwn");
+  assert.equal(read({}), "ready");
+  assert.equal(read({ data: { ...data, type: "portfolio-preview-error" } }), "failed");
+  assert.equal(read({ source: {} }), undefined);
+  assert.equal(read({ origin: url.origin + ".example.org" }), undefined);
+  for (const changes of [{ project: "zeronet" }, { path: "/" }, { type: "load" }]) {
+    assert.equal(read({ data: { ...data, ...changes } }), undefined);
+  }
+});
+
+test("ZeroNet accepts a homepage paint signal for the single read-only preview", () => {
+  const views = ["/?preview=portfolio"];
+  assert.deepEqual(requestedViews(views, 0, [0]), views);
+  const url = new URL(views[0], "https://zeronet.vercel.app");
+  const source = {};
+  const read = path => viewMessage({
+    source, origin: url.origin, data: { project: "zeronet", type: "portfolio-preview-ready", path },
+  }, source, url, "zeronet");
+  assert.equal(read("/"), "ready");
+  for (const path of [undefined, null, "", "/explore"]) assert.equal(read(path), undefined);
 });

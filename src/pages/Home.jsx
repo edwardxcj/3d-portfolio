@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import ProjectPreview from "../components/ProjectPreview";
 import ProjectSource from "../components/ProjectSource";
@@ -30,14 +30,33 @@ function Home() {
     requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
   }, []);
   const destination = stations[station];
-  const [selected, select] = useState(null);
+  // Keep the current slide on the home history entry. Back from a case
+  // returns to that slide without stepping through every carousel change.
+  const location = useLocation();
+  const changeRoute = useNavigate();
+  const selected = projects.findIndex(
+    ({ id }) => id === location.state?.homeProject,
+  );
+  const select = useCallback(
+    (index) => {
+      const homeProject = projects[index]?.id;
+      if (homeProject === location.state?.homeProject) return;
+      const { pathname, search, hash } = location;
+      changeRoute(
+        { pathname, search, hash },
+        { replace: true, state: { ...location.state, homeProject } },
+      );
+    },
+    [location, changeRoute],
+  );
   const stage = useRef(null);
   const plate = useRef(null);
   const canvas = useRef(null);
   const pin = useRef(null);
   const name = useRef(null);
   const current = projects[selected];
-  const exploring = selected !== null;
+  const exploring = selected >= 0;
+  const casePath = exploring ? `/projects/${current.id}` : null;
 
   useEffect(() => {
     if (exploring) {
@@ -55,7 +74,7 @@ function Home() {
       const range = document.createRange();
       range.selectNodeContents(heading);
       const width = range.getBoundingClientRect().width;
-      const narrow = scope.clientWidth <= 680;
+      const narrow = getComputedStyle(scope).getPropertyValue("--stacked").trim() === "1";
       if (width) {
         const factor = Math.min(
           narrow ? 1.03 : 1.14,
@@ -103,16 +122,17 @@ function Home() {
     };
   }, [exploring]);
 
-  const navigate = useCallback((delta) => {
-    if (controls.current) {
-      controls.current.go(delta);
-      return;
-    }
-    select((index) => {
-      const start = index ?? (delta > 0 ? -1 : 0);
-      return (start + delta + projects.length) % projects.length;
-    });
-  }, []);
+  const navigate = useCallback(
+    (delta) => {
+      if (controls.current) {
+        controls.current.go(delta);
+        return;
+      }
+      const start = exploring ? selected : delta > 0 ? -1 : 0;
+      select((start + delta + projects.length) % projects.length);
+    },
+    [exploring, select, selected],
+  );
 
   useEffect(() => {
     function key(event) {
@@ -136,7 +156,7 @@ function Home() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [navigate, manual, closeControls]);
+  }, [navigate, manual, closeControls, select]);
 
   function reportReady() {
     if (window.parent !== window) {
@@ -258,7 +278,9 @@ function Home() {
                 </p>
                 <div className="lab-links">
                   {current.milestones ? (
-                    <Link to="/projects">Research details →</Link>
+                    <Link id={`home-case-${current.id}`} to={casePath}>
+                      Research details →
+                    </Link>
                   ) : current.preview.siteUrl === "/" ? (
                     <button type="button" onClick={() => select(null)}>
                       View homepage →
@@ -269,6 +291,11 @@ function Home() {
                     </a>
                   )}
                   <ProjectSource project={current} />
+                  {!current.milestones && (
+                    <Link id={`home-case-${current.id}`} to={casePath}>
+                      Case study →
+                    </Link>
+                  )}
                 </div>
               </div>
               <div className="lab-media">

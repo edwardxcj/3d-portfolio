@@ -1,14 +1,25 @@
 import PropTypes from "prop-types";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { observePreview, portfolioFrame, previewMessage } from "./previewFrame";
+import { observePreview, portfolioFrame, previewMessage, requestedViews, viewMessage } from "./previewFrame";
 import jobwinStill from "../assets/projects/jobwin-preview.svg";
 import vermilionStill from "../assets/projects/vermilion-night-preview.svg";
 import onyxStill from "../assets/projects/star-pavilion-preview.svg";
+import homeStill from "../assets/lab/rest.webp";
 import "./ProjectPreview.css";
 
 const cycleMs = 6000;
 const reduceMotion = "(prefers-reduced-motion: reduce)";
+
+// Only the isolated preview build uses the two local companion apps.
+// The click targets and labels always point at the public websites.
+function viewSource(id, path, siteUrl) {
+  if (import.meta.env.MODE === "preview" && location.origin === "http://127.0.0.1:4321") {
+    if (id === "crwn") return new URL(path, "http://127.0.0.1:4332").href;
+    if (id === "zeronet") return new URL(path, "http://127.0.0.1:4331").href;
+  }
+  return new URL(path, siteUrl).href;
+}
 
 // Keep the original desktop layout inside each miniature window.
 function useViewport(container, width, preload) {
@@ -33,12 +44,13 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
   const { siteUrl, embed, scene, views, width, height } = preview;
   const viewport = useRef(null);
   const frame = useRef(null);
+  const viewFrames = useRef([]);
   const scale = useViewport(viewport, width, preview.preload);
   const source = embed ? portfolioFrame(siteUrl, embed, window.location.origin) : scene;
   const restricted = embed && !source;
   // A local preview is not an authorised frame parent. Use a labelled,
   // clickable still there. The live site keeps its verified iframe.
-  const poster = id === "jobwin" ? jobwinStill :
+  const poster = views ? `/share/${id}.jpg` : scene ? homeStill : id === "jobwin" ? jobwinStill :
     embed?.includes("edition=lacquer") ? vermilionStill : onyxStill;
   const active = scale > 0 && !restricted;
   const [playing, setPlaying] = usePlayback();
@@ -46,12 +58,15 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
   const [loaded, setLoaded] = useState([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const sources = views ? views.map(path => new URL(path, siteUrl).href) : [source];
+  const sources = views ? requestedViews(views, index, loaded).map(path =>
+    viewSource(id, path, siteUrl)) : [source];
   const ready = loaded.includes(index);
   const singlePage = views?.length === 1;
-  const canSwitch = views?.length > 1 && loaded.length === views.length;
+  const canSwitch = views?.length > 1 && ready;
+  const visibleIndex = ready ? index : loaded[0];
   // Single-page previews may use a lightweight URL only inside the frame.
-  const target = views?.length > 1 ? sources[index] : siteUrl;
+  const target = views?.length > 1
+    ? new URL(views[visibleIndex ?? index], siteUrl).href : siteUrl;
   const website = new URL(target, window.location.href);
 
   // A frame load can also mean the browser blocked embedding. Wait for a
@@ -75,6 +90,20 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
     return () => window.removeEventListener("message", receive);
   }, [active, attempt, id, origin, playing, ready, scene, views]);
 
+  const requestedUrl = sources[index];
+  useLayoutEffect(() => {
+    if (!active || !views || ready || failed) return;
+    const child = viewFrames.current[index]?.contentWindow;
+    const url = new URL(requestedUrl);
+    function receive(event) {
+      const state = viewMessage(event, child, url, id);
+      if (state === "ready") setLoaded(list => list.includes(index) ? list : [...list, index]);
+      if (state === "failed") setFailed(true);
+    }
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, [active, attempt, failed, id, index, ready, requestedUrl, views]);
+
   useEffect(() => {
     if (!active) {
       setLoaded([]);
@@ -82,10 +111,10 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
       setIndex(0);
       return;
     }
-    if (ready) return;
+    if (ready || failed) return;
     const timeout = window.setTimeout(() => setFailed(true), embed ? 30000 : 15000);
     return () => window.clearTimeout(timeout);
-  }, [active, ready, attempt, embed]);
+  }, [active, ready, attempt, embed, failed, index]);
 
   useEffect(() => {
     if (!active || !playing || !canSwitch) return;
@@ -94,11 +123,6 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
     );
     return () => window.clearTimeout(timer);
   }, [active, playing, canSwitch, index, views]);
-
-  function markLoaded(i) {
-    setLoaded(list => list.includes(i) ? list : [...list, i]);
-    if (i === 0) setFailed(false);
-  }
 
   function retry() {
     setFailed(false);
@@ -155,17 +179,15 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
           <span key={index} className="preview-progress" aria-hidden="true"
             style={{ animationDuration: cycleMs + "ms" }} />
         )}
-        {restricted ? (
+        {(restricted || failed) ? (
           <img src={poster} alt="" width={width} height={height} loading="lazy" />
-        ) : !ready && (
-          <div className="preview-wait" aria-hidden="true">
-            {failed ? "Open " + name + " ↗" : name}
-          </div>
+        ) : visibleIndex == null && (
+          <div className="preview-wait" aria-hidden="true">{name}</div>
         )}
-        {active && sources.map((url, i) => (
+        {active && !failed && sources.map((url, i) => (
           <iframe
             key={attempt + url}
-            ref={views ? null : frame}
+            ref={views ? node => { viewFrames.current[i] = node; } : frame}
             title={`${name} website preview ${i + 1}`}
             src={url}
             width={width}
@@ -177,8 +199,10 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
             tabIndex={-1}
             aria-hidden="true"
             inert=""
-            onLoad={views ? () => markLoaded(i) : undefined}
-            className={ready && i === index ? "preview-show" : undefined}
+            onLoad={views ? event => event.currentTarget.contentWindow?.postMessage(
+              { type: "portfolio-preview-request", project: id }, new URL(url).origin,
+            ) : undefined}
+            className={i === visibleIndex ? "preview-show" : undefined}
             style={{ transform: "scale(" + scale + ")" }}
           />
         ))}
@@ -192,7 +216,9 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
             target={scene ? undefined : "_blank"}
             rel={scene ? undefined : "noopener noreferrer"}
             aria-label={`Open ${name} ${scene ? "homepage" : "website (opens in a new tab)"}`}
-          />
+          >
+            {failed && views && <span className="preview-visit">Open site ↗</span>}
+          </a>
         )}
       </div>
     </div>

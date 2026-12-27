@@ -81,6 +81,7 @@ export function trackArm({
   let lost = false;
   let heldPointer = null;
   let width = 0;
+  let stacked = false;
 
   const orbit = createOrbit({
     schedule,
@@ -215,7 +216,7 @@ export function trackArm({
       );
       canvas.hidden = false;
       // On phones the label sits below the hand at a fixed touch target.
-      if (width > 680) {
+      if (!stacked) {
         // Follow the lower edge of the wrist housing, clear of the fingers.
         const dx = (clamp(marker.x - 1002, -7, 88) * width) / 1672;
         const dy = (clamp(marker.y - 353, -90, 108) * width) / 1672;
@@ -308,6 +309,7 @@ export function trackArm({
     if (signal.aborted || lost || !renderer) return;
     const rect = plate.getBoundingClientRect();
     width = rect.width;
+    stacked = getComputedStyle(stage).getPropertyValue("--stacked").trim() === "1";
     // Match the same cover crop as the fallback image, independently of DPR.
     const density = Math.min(2, window.devicePixelRatio || 1);
     const desired = Math.max(width, (rect.height * 1672) / 941) * density;
