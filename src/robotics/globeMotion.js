@@ -1,6 +1,7 @@
 // Use just the math modules here. About doesn't need the WebGL renderer.
 import { Quaternion } from "three/src/math/Quaternion.js";
 import { Vector3 } from "three/src/math/Vector3.js";
+import { canRotate, touchSwipe } from "./modelInteraction.js";
 
 const right = new Vector3(1, 0, 0);
 const up = new Vector3(0, 1, 0);
@@ -117,7 +118,12 @@ export function createGlobeMotion(canvas, draw) {
     if (!rect.width || !rect.height) return;
     canvas.setPointerCapture(event.pointerId);
     surface(event, rect, from);
-    drag = { id: event.pointerId, rect, time: event.timeStamp };
+    drag = {
+      id: event.pointerId,
+      rect,
+      time: event.timeStamp,
+      swipe: touchSwipe(canvas, event),
+    };
     canvas.dataset.dragging = "";
     velocity.set(0, 0, 0);
     keyboard = resetting = false;
@@ -125,7 +131,11 @@ export function createGlobeMotion(canvas, draw) {
 
   function move(event) {
     if (!drag || event.pointerId !== drag.id) return;
-    surface(event, drag.rect, to);
+    if (!canRotate(drag.swipe, event)) return;
+    const point = drag.swipe
+      ? { clientX: event.clientX, clientY: drag.swipe.y }
+      : event;
+    surface(point, drag.rect, to);
     turn.setFromUnitVectors(from, to);
     const sin = Math.hypot(turn.x, turn.y, turn.z);
     if (sin < 1e-7) return;
@@ -227,6 +237,7 @@ export function createGlobeMotion(canvas, draw) {
 
   return {
     orientation,
+    reset,
     get phase() {
       return phase;
     },

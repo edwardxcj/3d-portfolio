@@ -219,3 +219,25 @@ test("Hover pauses idle rotation and a stationary release retains the chosen vie
   tick(5);
   assert.notEqual(view.landSum, placed);
 });
+
+test("Touch scrolling leaves the globe still until a swipe or free drag", (t) => {
+  const { canvas, view, send } = globe(t, true);
+  const start = view.landSum;
+  const touch = { pointerType: "touch" };
+  canvas.dataset.touchMode = "scroll";
+  send("pointerdown", 0, 0, touch);
+  send("pointermove", 4, 21, touch);
+  send("pointercancel", 4, 21, touch);
+  assert.equal(view.landSum, start);
+  send("pointerdown", 0, 0, touch);
+  send("pointermove", 80, 4, touch);
+  send("pointerup", 80, 4, touch);
+  assert.notEqual(view.landSum, start);
+  send("dblclick");
+  assert.equal(view.landSum, start);
+  canvas.dataset.touchMode = "free";
+  send("pointerdown", 0, 0, touch);
+  send("pointermove", 0, 70, touch);
+  send("pointerup", 0, 70, touch);
+  assert.notEqual(view.landSum, start);
+});

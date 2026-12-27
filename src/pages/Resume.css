@@ -170,3 +170,12 @@
     flex-direction: column;
   }
 }
+
+@media (pointer: coarse) {
+  #cx-pages .resume-page h3 a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 44px;
+  }
+}

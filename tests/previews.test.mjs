@@ -11,6 +11,7 @@ function previewViewport(preload, saveData = false) {
   const doc = new EventTarget();
   doc.defaultView = {
     navigator: { connection: { saveData } },
+    getComputedStyle: () => ({ getPropertyValue: () => "108px" }),
     matchMedia: () => ({ matches: false }),
     ResizeObserver: class {
       constructor(callback) { events.resize = width => callback([{ contentRect: { width } }]); }
@@ -19,7 +20,7 @@ function previewViewport(preload, saveData = false) {
     },
     IntersectionObserver: class {
       constructor(callback, { rootMargin }) {
-        events[rootMargin || "visible"] = shown =>
+        events[rootMargin === "-108px 0px 0px" ? "visible" : rootMargin] = shown =>
           callback([{ isIntersecting: shown, intersectionRatio: Number(shown) }]);
       }
       observe() {}
@@ -43,7 +44,7 @@ function previewViewport(preload, saveData = false) {
 
 test("A nearby feed survives short scrolls and tab switches, then expires", () => {
   const view = previewViewport(true);
-  view["480px 0px"](true);
+  view["-108px 0px 480px"](true);
   assert.equal(view.scale, 0.5);
   assert.equal(view.delay, 45_000);
   view.visible(true);
@@ -70,11 +71,11 @@ test("A nearby feed survives short scrolls and tab switches, then expires", () =
 
 test("Data saving skips preloading, and normal previews unload immediately", () => {
   const saver = previewViewport(true, true);
-  assert.equal(saver["480px 0px"], undefined);
+  assert.equal(saver["-108px 0px 480px"], undefined);
   saver.visible(true);
   assert.equal(saver.scale, 0.5);
   const regular = previewViewport(false);
-  assert.equal(regular["480px 0px"], undefined);
+  assert.equal(regular["-108px 0px 480px"], undefined);
   regular.visible(true);
   regular.visible(false);
   assert.equal(regular.scale, 0);

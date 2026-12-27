@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigationType } from "react-router-dom";
+import { Link, useLocation, useNavigationType, useParams } from "react-router-dom";
 import { projects } from "../constants";
 
 const labels = {
@@ -29,7 +29,9 @@ export default function ProjectIndex() {
   const bar = useRef(null);
   const [active, setActive] = useState("");
   const [edges, setEdges] = useState({ left: false, right: false });
-  const { hash, key } = useLocation();
+  const { hash, key, state } = useLocation();
+  const { projectId } = useParams();
+  const firstVisit = useRef(true);
   const navigation = useNavigationType();
 
   useLayoutEffect(() => {
@@ -85,11 +87,15 @@ export default function ProjectIndex() {
     };
   }, []);
 
-  useEffect(() => {
-    // The route is lazy, so the target may not exist at initial browser navigation.
-    const id = hash.slice(1);
+  useLayoutEffect(() => {
+    // Land on the right article before the first frame or any media observers.
+    // In-place controls handle their own focus and reveal just the new content.
+    const initial = firstVisit.current;
+    firstVisit.current = false;
+    if (!initial && navigation !== "POP" && state?.inlinePanel) return;
+    const id = projectId || hash.slice(1);
     if (!entries.includes(id)) return;
-    const behavior = navigation === "POP" ? "instant" : motion();
+    const behavior = initial || navigation === "POP" ? "instant" : motion();
     if (!id) {
       window.scrollTo({ top: 0, behavior });
       return;
@@ -97,7 +103,7 @@ export default function ProjectIndex() {
     const target = document.getElementById(id);
     target.focus({ preventScroll: true });
     target.scrollIntoView({ behavior, block: "start" });
-  }, [hash, key, navigation]);
+  }, [hash, key, navigation, projectId, state]);
 
   useEffect(() => {
     revealActiveLink(bar.current, motion());

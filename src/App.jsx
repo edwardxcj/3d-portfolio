@@ -23,8 +23,9 @@ function Portfolio() {
 
   useLayoutEffect(() => {
     updateMetadata(pathname);
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    // The project index owns scroll and focus for case studies and legacy anchors.
+    if (page !== "projects") window.scrollTo(0, 0);
+  }, [pathname, page]);
 
   return (
     <main
@@ -45,7 +46,7 @@ function Portfolio() {
           <Route path="/island" element={<IslandHome />} />
           <Route path="/about" element={<About />} />
           <Route path="/resume" element={<Resume />} />
-          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:projectId?" element={<Projects />} />
           <Route path="/contact" element={<Contact />} />
         </Routes>
       </Suspense>

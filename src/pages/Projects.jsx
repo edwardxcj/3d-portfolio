@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 
 import CTA from "../components/CTA";
 import ProjectPreview from "../components/ProjectPreview";
 import ProjectIndex from "../components/ProjectIndex";
 import ProjectLink from "../components/ProjectLink";
+import { projectHighlights } from "../constants/projectHighlights";
 import { caseStudies } from "../constants/caseStudies";
 import ProjectSource from "../components/ProjectSource";
 import { projects } from "../constants";
@@ -23,27 +24,34 @@ function Project({ index }) {
   const { preview, listingPreview = preview, ...project } = projects[index];
   const study = caseStudies[project.id];
   const studyId = project.id + "-study";
-  const [panel, setPanel] = useState(null);
-  const showNotes = panel === "research-notes";
-  const showStudy = panel === studyId;
+  const result = projectHighlights[project.id];
+  const navigate = useNavigate();
+  const { projectId } = useParams();
+  const showStudy = projectId === project.id;
+  const [notes, setNotes] = useState(false);
+  const showNotes = notes && !showStudy;
   const studyButton = useRef(null);
 
   function toggle(id) {
-    if (id === panel) {
-      setPanel(null);
-      return;
+    const openingStudy = id === studyId && !showStudy;
+    const openingNotes = id === "research-notes" && !showNotes;
+    setNotes(openingNotes);
+    if (openingStudy || showStudy) {
+      const url = openingStudy ? "/projects/" + project.id : "/projects#" + project.id;
+      navigate(url, { replace: true, state: { inlinePanel: true } });
     }
-    setPanel(id);
     requestAnimationFrame(() => {
       const details = document.getElementById(id);
-      if (!details || details.hidden) return;
+      if (!details) return;
       const article = details.closest("article");
       const top = article.getBoundingClientRect().top;
       const bottom = details.getBoundingClientRect().bottom;
       const offset = parseFloat(getComputedStyle(article).scrollMarginTop);
       const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
       // Keep the title and demo visible when the full case fits under the index.
-      if (top < offset - 2 && bottom - top <= innerHeight - offset) {
+      if (details.hidden) {
+        if (top < offset - 2) article.scrollIntoView({ block: "start", behavior });
+      } else if (top < offset - 2 && bottom - top <= innerHeight - offset) {
         article.scrollIntoView({ block: "start", behavior });
       } else if (bottom > innerHeight) {
         details.scrollIntoView({ block: "nearest", behavior });
@@ -68,7 +76,9 @@ function Project({ index }) {
         </div>
         <h2 id={project.id + "-title"}>{project.name}</h2>
         <p>{project.description}</p>
-        <p>{project.contribution}</p>
+        <p className="work-result">
+          <strong>{result.lead}</strong>{" "}{result.detail}
+        </p>
         <ul className="work-stack" aria-label="Tools and techniques">
           {project.technologies.map((tool) => <li key={tool}>{tool}</li>)}
         </ul>
@@ -151,8 +161,8 @@ function Project({ index }) {
           type="button"
           aria-label="Close case study"
           onClick={() => {
-            setPanel(null);
-            studyButton.current.focus();
+            toggle(studyId);
+            studyButton.current.focus({ preventScroll: true });
           }}
         >
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -172,8 +182,13 @@ function Project({ index }) {
 Project.propTypes = { index: PropTypes.number.isRequired };
 
 export default function Projects() {
+  const { projectId } = useParams();
+  if (projectId && !projects.some(project => project.id === projectId)) {
+    return <Navigate to="/projects" replace />;
+  }
+
   return (
-    <section className="work-page page-inset">
+    <section className="work-page page-inset" data-case={projectId}>
       <header className="work-intro">
         <h1>Projects <span>&amp;</span> Research</h1>
         <p>

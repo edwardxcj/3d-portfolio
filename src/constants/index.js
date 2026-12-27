@@ -101,8 +101,6 @@ export const projects = [
     status: "Ongoing research",
     description:
       "At Macquarie University’s Embodied AI and Systems Lab, I paired an xArm 7 with an XHAND 1 to study how the arm and fingers move together.",
-    contribution:
-      "Drag the arm to position the hand, then switch between an open palm, a pinch and a full grip.",
     technologies: ["Python", "xArm 7", "XHAND 1", "Teleoperation"],
     milestones: [
       {
@@ -123,9 +121,7 @@ export const projects = [
     name: "JobWin",
     status: "Bilingual career platform",
     description:
-      "JobWin brings job search, résumé writing and interview practice together in English and Chinese.",
-    contribution:
-      "I built an interactive job map and tools to match résumés to openings, track applications and practice interview answers.",
+      "JobWin lets people search a map of job openings, tailor a résumé and practise interviews in English or Chinese.",
     technologies: ["JavaScript", "Python", "Netlify Functions", "Netlify Blobs"],
     repository: "https://github.com/edwardxcj/JobWinGlobal",
     preview: {
@@ -140,9 +136,7 @@ export const projects = [
     name: "Star Pavilion",
     status: "Astrology & I Ching",
     description:
-      "Spin a 3D orrery, cast an I Ching hexagram or compare Chinese BaZi and Western birth charts in English or Chinese.",
-    contribution:
-      "I built the orrery in Three.js and linked each AI reading to the chart details behind it, so readers can check the interpretation.",
+      "Explore a 3D model of the solar system, cast an I Ching hexagram or compare BaZi and Western birth charts in English or Chinese.",
     technologies: ["JavaScript", "Three.js", "WebLLM", "Netlify Functions"],
     repository: "https://github.com/edwardxcj/guanxingge-ai",
     preview: {
@@ -164,8 +158,6 @@ export const projects = [
     status: "Photo and video sharing",
     description:
       "A ZeroNet post can hold six photos or a minute of video. Creators can reorder photos and save drafts on their device.",
-    contribution:
-      "I used TanStack Query to paginate the feed and keep readers in place when they return from a post.",
     technologies: ["React", "TypeScript", "Appwrite", "TanStack Query"],
     repository: "https://github.com/edwardxcj/zeronet",
     preview: {
@@ -182,8 +174,6 @@ export const projects = [
     status: "Interactive 3D portfolio",
     description:
       "My portfolio brings together the apps I’ve built, my experience as a software developer, and my teaching and research at Macquarie University.",
-    contribution:
-      "You can try the apps, browse the code on GitHub and explore interactive 3D scenes, from a globe centred on Sydney to a robotic arm.",
     technologies: ["React", "Three.js", "React Three Fiber", "EmailJS"],
     repository: portfolioRepo,
     preview: {
@@ -198,9 +188,7 @@ export const projects = [
     name: "CRWN Clothing",
     status: "E-commerce storefront",
     description:
-      "I built a storefront where shoppers can share a filtered collection and continue shopping on another device after signing in.",
-    contribution:
-      "The AFTERHOURS design pairs monochrome photography with acid-green accents. A simulated checkout lets visitors explore orders and returns.",
+      "I built a clothing store where shoppers can share filtered collections, continue shopping across devices and try a simulated checkout.",
     technologies: ["React", "Firebase Auth", "Firestore", "Sass"],
     repository: "https://github.com/edwardxcj/CRWN-CLOTHING",
     preview: {

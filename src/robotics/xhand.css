@@ -2,7 +2,8 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   position: relative;
-  min-height: clamp(370px, 34cqw, 540px);
+  --arm-height: clamp(370px, 34cqw, 540px);
+  min-height: var(--arm-height);
   isolation: isolate;
   font: 400 clamp(12px, 1.02cqw, 17px) / 1.4 var(--mono);
 }
@@ -43,7 +44,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: none;
+  touch-action: pinch-zoom;
   cursor: grab;
 }
 #cx-pages .xhand-stage canvas:active {
@@ -82,6 +83,10 @@
 }
 #cx-pages .xhand-viewer [hidden] {
   display: none;
+}
+#cx-pages .xhand-actions[aria-hidden="true"],
+#cx-pages .xhand-actions[aria-hidden="true"] + .touch-guide {
+  visibility: hidden;
 }
 #cx-pages .xhand-viewer button {
   min-height: 38px;
@@ -124,14 +129,22 @@
 }
 @container studio (max-width:720px) {
   #cx-pages .xhand-viewer {
-    min-height: clamp(360px, 103cqw, 490px);
+    --arm-height: clamp(360px, 103cqw, 490px);
   }
   #cx-pages .xhand-viewer button {
     min-height: 44px;
     min-width: 44px;
   }
+  #cx-pages .xhand-actions button:first-child {
+    min-width: 44px;
+  }
   #cx-pages .xhand-actions {
-    gap: min(3.2cqw, 13px);
+    gap: min(2.4cqw, 10px);
+  }
+}
+@media (any-pointer: coarse), (max-width: 720px) {
+  #cx-pages .xhand-viewer {
+    min-height: calc(var(--arm-height) + 44px);
   }
 }
 

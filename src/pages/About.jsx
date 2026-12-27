@@ -1,27 +1,50 @@
-import backdrop from "../assets/lab/room.jpg";
-import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import ResumeDownload from "../components/ResumeDownload";
+import backdrop from "../assets/lab/room.jpg";
 import CTA from "../components/CTA";
 import ProfileLink from "../components/ProfileLink";
-import { education, experiences, skills } from "../constants";
-import { mountGlobe } from "../robotics/globe";
+import ResumeDownload from "../components/ResumeDownload";
+import InteractiveGlobe from "../robotics/InteractiveGlobe";
+import "./About.css";
 
-const symbols = [
-  <path key="code" d="M10 8 3 15l7 7m12-14 7 7-7 7M19 4l-6 22" />,
-  <g key="data">
-    <ellipse cx="16" cy="7" rx="11" ry="4" />
-    <path d="M5 7v17c0 5.4 22 5.4 22 0V7M5 15.5c0 5.4 22 5.4 22 0" />
-  </g>,
-  <g key="arm">
-    <path d="M3 28h17M6 28l1-4h9l1 4m-8-4 3-10m3 10 1-10M18 9l6-4 3 4-7 5m6-6 2 6m-3 5 1-4 4-1 1 3M9 12 4 9" />
-    <circle cx="14" cy="11" r="4" />
-  </g>,
+const examples = [
+  {
+    id: "zeronet",
+    name: "ZeroNet",
+    skill: "Web development",
+    icon: <path d="M10 8 3 15l7 7m12-14 7 7-7 7M19 4l-6 22" />,
+    detail:
+      "I used React, TypeScript and TanStack Query to restore each reader’s place in the feed when they return from a post.",
+  },
+  {
+    id: "star-pavilion",
+    name: "Star Pavilion",
+    skill: "3D visualisation",
+    icon: (
+      <>
+        <circle cx="16" cy="16" r="4" />
+        <ellipse cx="16" cy="16" rx="15" ry="7" transform="rotate(-35 16 16)" />
+        <path d="M7 14a11 11 0 1 1 15 11" />
+      </>
+    ),
+    detail:
+      "I built an interactive model of the solar system in Three.js so visitors can view the planets from different angles.",
+  },
+  {
+    id: "robotics",
+    name: "xArm 7 + XHAND 1",
+    skill: "Hardware integration",
+    icon: (
+      <>
+        <path d="M3 28h17M6 28l1-4h9l1 4m-8-4 3-10m3 10 1-10M18 9l6-4 3 4-7 5m6-6 2 6m-3 5 1-4 4-1 1 3M9 12 4 9" />
+        <circle cx="14" cy="11" r="4" />
+      </>
+    ),
+    detail:
+      "I used the Python SDKs for the xArm 7 and XHAND 1 to coordinate the movements of the arm and fingers.",
+  },
 ];
 
 export default function About() {
-  const globe = useRef(null);
-  useEffect(() => mountGlobe(globe.current), []);
   return (
     <section className="profile-page">
       <div className="profile-intro">
@@ -31,15 +54,17 @@ export default function About() {
           </h1>
           <div className="signal-rule" />
           <p>
-            I’m a Sydney-based software developer and Teaching Assistant at
-            Macquarie University, where I teach data science and unstructured
-            data mining. My professional work spans e-commerce websites, Java
-            applications and data systems.
+            I’m a software developer in Sydney and a Teaching Assistant at
+            Macquarie University. I build web applications and teach data science.
           </p>
           <p>
-            At Macquarie’s Embodied AI and Systems Lab, I work on robotic
-            manipulation. I’m interested in vision-language-action models and
-            how robots can learn from fewer demonstrations.
+            One small detail in{" "}
+            <Link className="profile-story-link" to="/projects/jobwin">
+              JobWin
+            </Link>{" "}
+            sums up how I approach software. When an employer calls back, you
+            can open the application and see which résumé you sent, even after
+            switching between English and Chinese.
           </p>
           <div className="profile-actions">
             <Link className="profile-link" to="/resume">
@@ -58,21 +83,15 @@ export default function About() {
           className="planet-stage"
           style={{ "--scene-image": "url(" + backdrop + ")" }}
         >
-          <canvas
-            ref={globe}
-            tabIndex={0}
-            role="img"
-            aria-label="Interactive globe centred on Sydney. Drag or use arrow keys to rotate. Double-click or press Home to return to Sydney."
-            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home"
-          />
+          <InteractiveGlobe />
         </div>
       </div>
       <div className="page-inset">
         <section className="skills-block">
-          <h2 className="section-title">Technical Skills</h2>
+          <h2 className="section-title">Skills in practice</h2>
           <div className="skills-list">
-            {skills.map((skill, index) => (
-              <section key={skill.name}>
+            {examples.map(({ id, name, skill, detail, icon }) => (
+              <section key={id} data-project={id}>
                 <svg
                   viewBox="0 0 32 32"
                   aria-hidden="true"
@@ -82,46 +101,47 @@ export default function About() {
                   strokeLinejoin="round"
                   strokeLinecap="round"
                 >
-                  {symbols[index]}
+                  {icon}
                 </svg>
-                <h3>{skill.name}</h3>
-                <p>{skill.technologies}</p>
+                <h3>{skill}</h3>
+                <p>{detail}</p>
+                <Link className="profile-case" to={`/projects/${id}`}>
+                  {name} <span aria-hidden="true">→</span>
+                </Link>
               </section>
             ))}
           </div>
         </section>
-        <section className="history">
-          <h2 className="section-title">Work and Teaching Experience</h2>
-          <ol>
-            {experiences.map((experience) => (
-              <li key={experience.organisation}>
-                <p className="period">{experience.date}</p>
-                <div className="appointment">
-                  <h3>{experience.title}</h3>
-                  <p>{experience.organisation}</p>
-                  <ul>
-                    {experience.points.map((point) => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section className="education">
-          <h2 className="section-title">Education</h2>
-          <ul>
-            {education.map((entry) => (
-              <li key={entry.institution}>
-                <h3>{entry.degree}</h3>
-                <p>
-                  {entry.institution} · {entry.date}
-                </p>
-                <p>{entry.focus}</p>
-              </li>
-            ))}
-          </ul>
+        <section className="profile-background">
+          <h2 className="section-title">My background</h2>
+          <dl>
+            <div>
+              <dt>In industry</dt>
+              <dd>
+                I built and maintained two online clothing stores at Deluxe
+                Fashion. Before that, I worked on Java applications and API
+                portals for government credit information services at WeCredo.
+              </dd>
+            </div>
+            <div>
+              <dt>In the classroom</dt>
+              <dd>
+                I studied data management and analytics during my master’s at
+                the University of Sydney. At Macquarie, I help students use
+                Python to explore unstructured data, visualise patterns and
+                evaluate models.
+              </dd>
+            </div>
+            <div>
+              <dt>In the lab</dt>
+              <dd>
+                At Macquarie’s Embodied AI and Systems Lab, I’m exploring how
+                people can control robots remotely. I’m interested in how
+                vision-language-action models could help robots learn from
+                fewer demonstrations.
+              </dd>
+            </div>
+          </dl>
         </section>
         <CTA />
       </div>

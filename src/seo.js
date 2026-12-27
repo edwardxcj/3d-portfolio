@@ -1,3 +1,5 @@
+import { projectHighlights } from "./constants/projectHighlights.js";
+
 const origin = "https://changjianxiong.com";
 
 export const pages = {
@@ -33,9 +35,22 @@ export const pages = {
   },
 };
 
+for (const [id, project] of Object.entries(projectHighlights)) {
+  pages["/projects/" + id] = {
+    title: project.title + " | Changjian Xiong",
+    description: project.lead + " " + project.detail,
+    image: "/share/" + id + ".jpg",
+    alt: project.alt,
+  };
+}
+
 export function metadata(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
-  const { title, description, hidden } = pages[path] || pages["/"];
+  const {
+    title, description, hidden,
+    image = "/portfolio-social.jpg",
+    alt = "Changjian Xiong’s software portfolio with an interactive robotic arm",
+  } = pages[path] || pages["/"];
   const canonical = origin + (pages[path] ? path : "/");
   return {
     title,
@@ -46,6 +61,10 @@ export function metadata(pathname) {
       "og:title": title,
       "og:description": description,
       "og:url": canonical,
+      "og:image": origin + image,
+      "og:image:alt": alt,
+      "twitter:image": origin + image,
+      "twitter:image:alt": alt,
       "twitter:title": title,
       "twitter:description": description,
     },

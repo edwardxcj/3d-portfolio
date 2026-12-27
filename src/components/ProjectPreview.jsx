@@ -2,6 +2,9 @@ import PropTypes from "prop-types";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { observePreview, portfolioFrame, previewMessage } from "./previewFrame";
+import jobwinStill from "../assets/projects/jobwin-preview.svg";
+import vermilionStill from "../assets/projects/vermilion-night-preview.svg";
+import onyxStill from "../assets/projects/star-pavilion-preview.svg";
 import "./ProjectPreview.css";
 
 const cycleMs = 6000;
@@ -33,6 +36,10 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
   const scale = useViewport(viewport, width, preview.preload);
   const source = embed ? portfolioFrame(siteUrl, embed, window.location.origin) : scene;
   const restricted = embed && !source;
+  // A local preview is not an authorised frame parent. Use a labelled,
+  // clickable still there. The live site keeps its verified iframe.
+  const poster = id === "jobwin" ? jobwinStill :
+    embed?.includes("edition=lacquer") ? vermilionStill : onyxStill;
   const active = scale > 0 && !restricted;
   const [playing, setPlaying] = usePlayback();
   const [index, setIndex] = useState(0);
@@ -101,7 +108,7 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
   }
 
   const paused = !singlePage && !playing;
-  const status = restricted ? "Visit site" : failed ? "Offline" : !ready ? "Loading" : paused ? "Paused" : "Live";
+  const status = restricted ? "Preview" : failed ? "Offline" : !ready ? "Loading" : paused ? "Paused" : "Live";
   const toggle = failed ? "Retry" : playing ? "Pause" : "Play";
   const home = scene && onHome;
   return (
@@ -148,9 +155,13 @@ export default function ProjectPreview({ id, name, preview, onHome }) {
           <span key={index} className="preview-progress" aria-hidden="true"
             style={{ animationDuration: cycleMs + "ms" }} />
         )}
-        {!ready && <div className="preview-wait" aria-hidden="true">
-          {failed || restricted ? "Open " + name + " ↗" : name}
-        </div>}
+        {restricted ? (
+          <img src={poster} alt="" width={width} height={height} loading="lazy" />
+        ) : !ready && (
+          <div className="preview-wait" aria-hidden="true">
+            {failed ? "Open " + name + " ↗" : name}
+          </div>
+        )}
         {active && sources.map((url, i) => (
           <iframe
             key={attempt + url}

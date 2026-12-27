@@ -30,10 +30,15 @@ export function observePreview(element, width, preload, setScale) {
     size = entry.contentRect.width;
     update();
   });
-  const observer = new win.IntersectionObserver(([entry]) => {
+  // On a direct link, the previous project's iframe may still overlap
+  // the viewport behind the sticky index. Only mount visible content.
+  const inset = parseFloat(win.getComputedStyle(element).getPropertyValue("--index-bottom")) || 0;
+  const top = -Math.ceil(inset) + "px";
+  const observer = new win.IntersectionObserver(entries => {
+    const entry = entries.at(-1);
     visible = entry.isIntersecting && entry.intersectionRatio >= 0.08;
     update();
-  }, { threshold: 0.08 });
+  }, { threshold: 0.08, rootMargin: top + " 0px 0px" });
   resize.observe(element);
   observer.observe(element);
   doc.addEventListener("visibilitychange", update);
@@ -41,12 +46,12 @@ export function observePreview(element, width, preload, setScale) {
   let nearby;
   if (preload && !win.navigator.connection?.saveData &&
       !win.matchMedia("(prefers-reduced-data: reduce)").matches) {
-    nearby = new win.IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting || active || doc.hidden) return;
+    nearby = new win.IntersectionObserver(entries => {
+      if (!entries.at(-1).isIntersecting || active || doc.hidden) return;
       // Start the release timer even if the user stops short of the card.
       active = true;
       update();
-    }, { rootMargin: "480px 0px" });
+    }, { rootMargin: top + " 0px 480px" });
     nearby.observe(element);
   }
 

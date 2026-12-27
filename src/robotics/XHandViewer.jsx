@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import still from "../assets/xhand/preview.webp";
-import room from "../assets/lab/room.jpg";
+import { canRotate, touchSwipe, whenArmVisible } from "./modelInteraction";
+import TouchGuide from "./TouchGuide";
 import "./xhand.css";
 
 export default function XHandViewer() {
@@ -11,11 +11,13 @@ export default function XHandViewer() {
   const [requestedSide, requestSide] = useState("right");
   const [swapFailed, setSwapFailed] = useState(false);
   const [closeUp, setCloseUp] = useState(false);
+  const [free, setFree] = useState(false);
+  const [poster, setPoster] = useState(null);
   const [pose, setPose] = useState("Open");
   const [playing, setPlaying] = useState(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const [status, setStatus] = useState("loading");
+  const [status, setStatus] = useState("idle");
   const ready = status === "ready";
   const fail = status === "failed";
   const instructions = closeUp
@@ -53,8 +55,16 @@ export default function XHandViewer() {
       );
       setStatus("ready");
     }
-    start().catch(fallback);
+    const stop = whenArmVisible(canvas.current, () => {
+      setStatus("loading");
+      // The still and the lab backdrop can render while WebGL initialises.
+      import("./armPoster").then(images => {
+        if (!signal.aborted) setPoster(images);
+      }).catch(() => {}); // A missing decoration must not disable the viewer.
+      start().catch(fallback);
+    });
     return () => {
+      stop();
       abort.abort();
       scene.current?.dispose();
       scene.current = null;
@@ -107,7 +117,7 @@ export default function XHandViewer() {
   return (
     <section
       className="xhand-viewer"
-      style={{ "--lab-room": "url(" + room + ")" }}
+      style={poster ? { "--lab-room": "url(" + poster.room + ")" } : undefined}
       aria-label="Interactive xArm 7 with RobotEra XHAND 1"
     >
       <div className="xhand-meta">
@@ -123,6 +133,7 @@ export default function XHandViewer() {
           onClick={() => {
             scene.current?.reset();
             setCloseUp(false);
+            setFree(false);
           }}
         >
           <svg
@@ -165,11 +176,12 @@ export default function XHandViewer() {
             Hand unavailable. Select a side to retry.
           </p>
         )}
-        {!ready && (
-          <img src={still} alt="xArm 7 with an XHAND 1 mounted on its wrist" />
+        {!ready && poster && (
+          <img src={poster.still} alt="xArm 7 with an XHAND 1 mounted on its wrist" />
         )}
         <canvas
           ref={canvas}
+          data-touch-mode={free ? "free" : "scroll"}
           aria-hidden={!ready}
           aria-label={
             "xArm 7 with " +
@@ -190,18 +202,21 @@ export default function XHandViewer() {
               !event.isPrimary
             )
               return;
-            setPlaying(false);
+            const swipe = touchSwipe(event.currentTarget, event);
+            if (!swipe) setPlaying(false);
             drag.current = {
               id: event.pointerId,
               x: event.clientX,
               y: event.clientY,
-              arm: scene.current?.startDrag(event),
+              swipe,
+              arm: !swipe && scene.current?.startDrag(event),
             };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={(event) => {
             const start = drag.current;
-            if (!start || start.id !== event.pointerId) return;
+            if (!start || start.id !== event.pointerId || !canRotate(start.swipe, event))
+              return;
             if (start.arm) {
               scene.current?.moveDrag(event);
               return;
@@ -209,18 +224,18 @@ export default function XHandViewer() {
             const scale = 5 / event.currentTarget.clientWidth;
             turn(
               (start.x - event.clientX) * scale,
-              (event.clientY - start.y) * scale * 0.57,
+              start.swipe ? 0 : (event.clientY - start.y) * scale * 0.57,
             );
             start.x = event.clientX;
             start.y = event.clientY;
           }}
           onLostPointerCapture={(event) => {
             if (drag.current?.id !== event.pointerId) return;
-            scene.current?.endDrag();
+            if (drag.current.arm) scene.current?.endDrag();
             drag.current = null;
           }}
         />
-        {!ready && (
+        {(status === "loading" || fail) && (
           <span className="sr-only" role="status">
             {fail
               ? "Showing a static robot preview"
@@ -228,7 +243,7 @@ export default function XHandViewer() {
           </span>
         )}
       </div>
-      <div className="xhand-actions" hidden={!ready}>
+      <div className="xhand-actions" aria-hidden={!ready}>
         <button
           type="button"
           aria-label={playing ? "Pause hand demo" : "Play hand demo"}
@@ -284,6 +299,13 @@ export default function XHandViewer() {
           {closeUp ? "Full arm" : "Hand view"}
         </button>
       </div>
+      <TouchGuide
+        active={free}
+        setActive={setFree}
+        target={canvas}
+        label={closeUp ? "Free drag" : "Move arm"}
+        hint={closeUp ? "Drag in any direction" : "Drag a joint to move"}
+      />
     </section>
   );
 }
