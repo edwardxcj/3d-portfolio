@@ -1,0 +1,59 @@
+#cx-pages .planet-stage canvas[data-touch-mode="scroll"],
+#cx-pages .xhand-stage canvas[data-touch-mode="scroll"] {
+  touch-action: pan-y pinch-zoom;
+}
+#cx-pages .touch-guide {
+  display: none;
+}
+@media (any-pointer: coarse), (max-width: 720px) {
+  #cx-pages .touch-guide {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7em;
+    color: #a4bac3;
+    font: 400 clamp(11px, 3.1cqw, 13px) / 1.4 var(--mono);
+    pointer-events: auto;
+  }
+  #cx-pages .touch-guide span {
+    white-space: nowrap;
+  }
+  #cx-pages .touch-guide > button[type="button"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    min-width: 44px;
+    min-height: 44px;
+    background: none;
+    color: var(--signal);
+    font: inherit;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  #cx-pages .touch-guide button:first-of-type {
+    padding-inline: 0.5em;
+  }
+  #cx-pages .touch-guide button[aria-pressed="true"] {
+    color: var(--ice);
+  }
+  #cx-pages .touch-guide svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    stroke-width: 1.5;
+  }
+  #cx-pages .planet-stage .touch-guide {
+    position: absolute;
+    top: 100%;
+    width: 100%;
+  }
+  @container studio (max-width: 720px) {
+    #cx-pages .profile-intro .planet-stage {
+      margin-bottom: 44px;
+    }
+  }
+}

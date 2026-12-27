@@ -141,7 +141,7 @@
 #cx-pages :is(h3, dt) {
   font: 600 clamp(21px, 1.8cqw, 29px) / 1.16 var(--display);
 }
-#cx-pages :where(p, dd, .appointment li) {
+#cx-pages :where(p, dd) {
   font-size: clamp(16px, 1.29cqw, 20px);
   line-height: 1.6;
   color: var(--slate);
@@ -402,72 +402,6 @@
   margin-top: 9px;
   font-size: clamp(15px, 1.19cqw, 18px);
 }
-#cx-pages :is(.history, .education) {
-  margin-block: clamp(56px, 6cqw, 100px);
-}
-#cx-pages .history ol {
-  margin-top: clamp(30px, 3cqw, 52px);
-}
-#cx-pages .history ol > li {
-  display: grid;
-  grid-template-columns: 31% 1fr;
-}
-#cx-pages .period {
-  font: 400 clamp(13px, 1.1cqw, 17px) / 1.5 var(--mono);
-  padding: 5px 25px 0 0;
-}
-#cx-pages .appointment {
-  border-left: 1px solid var(--rule);
-  padding: 0 0 clamp(34px, 3.2cqw, 65px) 3.4cqw;
-  position: relative;
-}
-#cx-pages .history ol > li:last-child .appointment {
-  padding-bottom: 0;
-}
-#cx-pages .appointment::before {
-  content: "";
-  width: 9px;
-  aspect-ratio: 1;
-  position: absolute;
-  left: -5px;
-  top: 9px;
-  border: 1px solid #8eaeb7;
-  border-radius: 50%;
-  background: #061015;
-}
-#cx-pages .history ol > li:first-child .appointment::before {
-  background: var(--signal);
-  border-color: var(--signal);
-  box-shadow: 0 0 14px #18fdffc2;
-}
-#cx-pages .history ol > li:first-child .period {
-  color: var(--signal);
-}
-#cx-pages :is(.education, .appointment) h3 + p {
-  color: #98dce2;
-  margin-top: 5px;
-}
-#cx-pages .appointment ul {
-  margin-top: 14px;
-}
-#cx-pages .appointment li {
-  list-style: disc outside;
-  margin: 5px 0 0 18px;
-  padding-left: 5px;
-}
-#cx-pages .appointment li::marker {
-  color: #6bb4c2;
-  font-size: 0.75em;
-}
-#cx-pages .education ul {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-  margin-top: 30px;
-}
-#cx-pages .education p + p {
-  margin-top: 0;
-}
 
 #cx-pages .work-page {
   --gutter: clamp(36px, 5cqw, 84px);
@@ -548,6 +482,14 @@
 #cx-pages .project-copy p + p {
   margin-top: 0.72em;
   color: #abbec7;
+}
+#cx-pages .project-copy .work-result {
+  padding-left: clamp(12px, 1cqw, 18px);
+  border-left: 2px solid color-mix(in srgb, var(--accent) 58%, transparent);
+}
+#cx-pages .work-result strong {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--accent) 50%, var(--ice));
 }
 #cx-pages .work-stack {
   display: flex;
@@ -789,9 +731,6 @@
     right: -1%;
     top: 48%;
   }
-  #cx-pages .history ol > li {
-    grid-template-columns: 29% 1fr;
-  }
   #cx-pages .inquiry-page {
     grid-template-columns: 48% 1fr;
   }
@@ -872,9 +811,7 @@
   }
   #cx-pages
     :is(
-      .education ul,
       .skills-list,
-      .history ol > li,
       .work-entry,
       .work-intro,
       .inquiry-page
@@ -900,19 +837,6 @@
   }
   #cx-pages .skills-list p {
     margin-top: 5px;
-  }
-  #cx-pages .period {
-    padding: 0 0 8px 22px;
-    border-left: 1px solid var(--rule);
-  }
-  #cx-pages .appointment {
-    padding-left: 22px;
-  }
-  #cx-pages .appointment::before {
-    top: -22px;
-  }
-  #cx-pages .history ol {
-    margin-left: 5px;
   }
   #cx-pages .site-cta {
     flex-direction: column;
@@ -975,6 +899,7 @@
 }
 
 /* Project links stay directly below the existing site header. */
+#cx-pages .work-page[data-case],
 #cx-pages .work-page:has(.work-entry:target) {
   --enter-offset: 0px;
 }

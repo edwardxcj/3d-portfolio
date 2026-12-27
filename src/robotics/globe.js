@@ -80,12 +80,13 @@ function geography() {
   return { land, coasts, grid };
 }
 
-export function mountGlobe(canvas) {
+export function mountGlobe(canvas, onReady) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
   const data = geography();
   const marker = unit(151.21, -33.87);
   const motion = createGlobeMotion(canvas, draw);
+  onReady?.(motion.reset);
   const east = new Vector3(),
     north = new Vector3(),
     forward = new Vector3();
